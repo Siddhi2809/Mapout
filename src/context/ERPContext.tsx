@@ -2841,6 +2841,13 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return fg;
         })
       );
+
+      // Persist product stock deduction to database
+      fetch('/api/products', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deductions: fgDeductions }),
+      }).catch((err) => console.error('Failed to persist product stock deduction:', err));
     }
 
     const grandTotal = Math.round(order.subtotal - order.discountAmount + order.taxAmount);

@@ -5,6 +5,7 @@ import { DashboardLayout } from '@/components/DashboardLayout';
 import { PRODUCT_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
 import { SalesOrderItem } from '@/types/erp';
+import { ProductSearchInput } from '@/components/product/ProductSearchInput';
 import {
   ShoppingCart,
   Search,
@@ -45,7 +46,7 @@ export default function AmazonSaleOrdersPage() {
   const [shippingDetails, setShippingDetails] = useState('');
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<OrderLineDraft[]>([
-    { productId: '', quantity: 1, unitPrice: 0 },
+    { productId: '', quantity: '' as any, unitPrice: '' as any },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -92,7 +93,7 @@ export default function AmazonSaleOrdersPage() {
     setPaymentMode('Prepaid');
     setShippingDetails('');
     setNotes('');
-    setLines([{ productId: '', quantity: 1, unitPrice: 0 }]);
+    setLines([{ productId: '', quantity: '' as any, unitPrice: '' as any }]);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -443,31 +444,23 @@ export default function AmazonSaleOrdersPage() {
                       className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-lg border border-slate-200"
                     >
                       <div className="col-span-6">
-                        <select
-                          required
+                        <ProductSearchInput
+                          products={products}
                           value={line.productId}
-                          onChange={(e) => handleProductChange(index, e.target.value)}
-                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
-                        >
-                          <option value="">Select Product...</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} (Stock: {p.currentStock})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(productId) => handleProductChange(index, productId)}
+                        />
                       </div>
                       <div className="col-span-2">
                         <input
                           type="number"
                           min={1}
                           required
-                          value={line.quantity}
+                          value={line.quantity || ''}
                           onChange={(e) =>
-                            handleLineChange(index, 'quantity', Math.max(1, Number(e.target.value)))
+                            handleLineChange(index, 'quantity', e.target.value === '' ? ('' as any) : Number(e.target.value))
                           }
                           placeholder="Qty"
-                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
                       </div>
                       <div className="col-span-3">
@@ -475,12 +468,12 @@ export default function AmazonSaleOrdersPage() {
                           type="number"
                           min={0}
                           step="0.01"
-                          value={line.unitPrice}
+                          value={line.unitPrice || ''}
                           onChange={(e) =>
-                            handleLineChange(index, 'unitPrice', Math.max(0, Number(e.target.value)))
+                            handleLineChange(index, 'unitPrice', e.target.value === '' ? ('' as any) : Number(e.target.value))
                           }
                           placeholder="Amazon Price (₹)"
-                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
                       </div>
                       <div className="col-span-1 flex justify-end">

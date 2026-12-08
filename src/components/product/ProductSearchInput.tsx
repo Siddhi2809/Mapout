@@ -96,7 +96,7 @@ export function ProductSearchInput({
         )}
       </div>
 
-      {isOpen && (
+      {isOpen && query.trim().length > 0 && (
         <div className="absolute z-50 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg divide-y divide-slate-100">
           {filteredProducts.length === 0 ? (
             <div className="px-3 py-2 text-xs text-slate-500">No matching products found.</div>

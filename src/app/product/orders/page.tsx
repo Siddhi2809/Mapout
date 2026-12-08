@@ -1350,7 +1350,6 @@ export default function ProductSalesOrdersPage() {
                           <th className="p-3 text-right">Required Qty</th>
                           <th className="p-3 text-right">Available FG Stock</th>
                           <th className="p-3 text-center">Stock Check</th>
-                          <th className="p-3 text-center">Item Stage</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1384,23 +1383,6 @@ export default function ProductSalesOrdersPage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="p-3 text-center">
-                                <select
-                                  value={itemPackingStatuses[item.productId] || 'Processing'}
-                                  onChange={(e) =>
-                                    setItemPackingStatuses((prev) => ({
-                                      ...prev,
-                                      [item.productId]: e.target.value as any,
-                                    }))
-                                  }
-                                  className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 cursor-pointer"
-                                >
-                                  <option value="Pending">Pending</option>
-                                  <option value="Processing">Processing</option>
-                                  <option value="Packed">Packed</option>
-                                  <option value="Ready for Dispatch">Ready for Dispatch</option>
-                                </select>
-                              </td>
                             </tr>
                           );
                         })}
@@ -1426,9 +1408,7 @@ export default function ProductSalesOrdersPage() {
                         'Sent to Production',
                         'In Production',
                         'Production Completed',
-                        'Packing',
                         'Packed',
-                        'Ready for Dispatch',
                       ] as const
                     ).map((st, idx) => {
                       const isSelected = targetProductionStatus === st;
@@ -1438,12 +1418,8 @@ export default function ProductSalesOrdersPage() {
                           type="button"
                           onClick={() => {
                             setTargetProductionStatus(st);
-                            if (st === 'Ready for Dispatch') {
-                              setTargetPackingStatus('Ready for Dispatch');
-                            } else if (st === 'Packed') {
+                            if (st === 'Packed') {
                               setTargetPackingStatus('Packed');
-                            } else if (st === 'Packing') {
-                              setTargetPackingStatus('Packing');
                             } else {
                               setTargetPackingStatus('Pending');
                             }
@@ -1459,25 +1435,6 @@ export default function ProductSalesOrdersPage() {
                         </button>
                       );
                     })}
-                  </div>
-
-                  {/* Packing Status Selector */}
-                  <div className="pt-2 border-t border-slate-200">
-                    <div>
-                      <label className="block text-slate-700 font-bold text-xs mb-1">
-                        Specific Packing Stage:
-                      </label>
-                      <select
-                        value={targetPackingStatus}
-                        onChange={(e) => setTargetPackingStatus(e.target.value as any)}
-                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 cursor-pointer"
-                      >
-                        <option value="Pending">Pending (Not packed yet)</option>
-                        <option value="Packing">Packing (In progress)</option>
-                        <option value="Packed">Packed (All boxes sealed)</option>
-                        <option value="Ready for Dispatch">Ready for Dispatch (Labeled & Staged)</option>
-                      </select>
-                    </div>
                   </div>
 
                   {/* Batch Number & Serial Number */}

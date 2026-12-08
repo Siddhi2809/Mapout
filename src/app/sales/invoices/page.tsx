@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { SALES_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
 import { SalesInvoice } from '@/types/erp';
@@ -1259,17 +1260,16 @@ export default function InvoicesPage() {
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Select Confirmed Sales Order *</label>
-                  <select
+                  <SearchableSelect
                     value={selectedSoId}
-                    onChange={(e) => setSelectedSoId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
-                  >
-                    {salesOrders.map((so) => (
-                      <option key={so.id} value={so.id}>
-                        {so.orderNumber} - {so.customerName} (₹{so.grandTotal.toLocaleString('en-IN')})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(id) => setSelectedSoId(id)}
+                    placeholder="Search sales order by #, customer..."
+                    options={salesOrders.map((so) => ({
+                      id: so.id,
+                      label: `${so.orderNumber} - ${so.customerName}`,
+                      badge: `₹${so.grandTotal.toLocaleString('en-IN')}`,
+                    }))}
+                  />
                 </div>
 
                 <div className="p-3.5 bg-blue-50 rounded-xl border border-blue-200 text-xs text-blue-900 space-y-1 font-medium">

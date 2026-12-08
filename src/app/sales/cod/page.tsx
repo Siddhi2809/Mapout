@@ -334,6 +334,27 @@ export default function CODOrdersPage() {
       });
     }
 
+    if (!collectTargetOrder.isQuotation) {
+      try {
+        const newPaid = (collectTargetOrder.amountPaid || 0) + collectAmount;
+        const newPending = Math.max(0, (collectTargetOrder.grandTotal || 0) - newPaid);
+        await fetch('/api/sales-orders', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: collectTargetOrder.id,
+            orderNumber: collectTargetOrder.orderNumber,
+            paymentStatus: newPending <= 0 ? 'PAID' : 'PARTIAL',
+            amountPaid: newPaid,
+            pendingAmount: newPending,
+            amountOutstanding: newPending,
+          }),
+        });
+      } catch (err) {
+        console.error('Failed to update COD order payment status:', err);
+      }
+    }
+
     showToast(`✓ Cash collection of ₹${collectAmount.toLocaleString('en-IN')} recorded for ${collectTargetOrder.orderNumber}! Payment status updated to PAID.`);
     setIsCollectModalOpen(false);
     setCollectTargetOrder(null);

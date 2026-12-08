@@ -46,7 +46,7 @@ export default function FlipkartSaleOrdersPage() {
   const [shippingDetails, setShippingDetails] = useState('');
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<OrderLineDraft[]>([
-    { productId: '', quantity: 1, unitPrice: 0 },
+    { productId: '', quantity: '' as any, unitPrice: '' as any },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export default function FlipkartSaleOrdersPage() {
     setPaymentMode('Prepaid');
     setShippingDetails('');
     setNotes('');
-    setLines([{ productId: '', quantity: 1, unitPrice: 0 }]);
+    setLines([{ productId: '', quantity: '' as any, unitPrice: '' as any }]);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -452,12 +452,12 @@ export default function FlipkartSaleOrdersPage() {
                           type="number"
                           min={1}
                           required
-                          value={line.quantity}
+                          value={line.quantity || ''}
                           onChange={(e) =>
-                            handleLineChange(index, 'quantity', Math.max(1, Number(e.target.value)))
+                            handleLineChange(index, 'quantity', e.target.value === '' ? ('' as any) : Number(e.target.value))
                           }
                           placeholder="Qty"
-                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
                       </div>
                       <div className="col-span-3">
@@ -465,12 +465,12 @@ export default function FlipkartSaleOrdersPage() {
                           type="number"
                           min={0}
                           step="0.01"
-                          value={line.unitPrice}
+                          value={line.unitPrice || ''}
                           onChange={(e) =>
-                            handleLineChange(index, 'unitPrice', Math.max(0, Number(e.target.value)))
+                            handleLineChange(index, 'unitPrice', e.target.value === '' ? ('' as any) : Number(e.target.value))
                           }
                           placeholder="Price (₹)"
-                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
                       </div>
                       <div className="col-span-1 flex justify-end">

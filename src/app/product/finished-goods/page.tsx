@@ -60,11 +60,30 @@ export default function FinishedGoodsPage() {
     const dbOnlineSales = (p as any).onlineSalesCount || 0;
     const dbOfflineSales = (p as any).offlineSalesCount || 0;
 
-    const soldOrdersCount = (salesOrders || [])
-      .filter((so: any) => (so.orderStatus || '').toUpperCase() !== 'CANCELLED' && (so.orderStatus || '').toUpperCase() !== 'DRAFT')
+    const activeOrders = (salesOrders || []).filter(
+      (so: any) =>
+        (so.orderStatus || '').toUpperCase() !== 'CANCELLED' &&
+        (so.orderStatus || '').toUpperCase() !== 'DRAFT'
+    );
+
+    const matchesProduct = (i: any) =>
+      i.productId === p.id || i.sku === p.sku || i.productName === p.name || i.finishedGoodName === p.name;
+
+    const onlineOrdersCount = activeOrders
+      .filter((so: any) => (so.salesChannel || '').toLowerCase() === 'amazon')
       .flatMap((so: any) => so.items || [])
-      .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name || i.finishedGoodName === p.name)
+      .filter(matchesProduct)
       .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
+
+    const offlineOrdersCount = activeOrders
+      .filter((so: any) => (so.salesChannel || '').toLowerCase() !== 'amazon')
+      .flatMap((so: any) => so.items || [])
+      .filter(matchesProduct)
+      .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
+
+    const soldOrdersCount = onlineOrdersCount + offlineOrdersCount;
+    const onlineSales = dbOnlineSales > 0 ? dbOnlineSales : onlineOrdersCount;
+    const offlineSales = dbOfflineSales > 0 ? dbOfflineSales : offlineOrdersCount;
 
     const soldCount = dbSalesCount > 0 ? dbSalesCount : soldOrdersCount;
 
@@ -118,8 +137,8 @@ export default function FinishedGoodsPage() {
       openingStock,
       producedCount,
       soldCount,
-      onlineSales: dbOnlineSales,
-      offlineSales: dbOfflineSales,
+      onlineSales,
+      offlineSales,
       returnedCount,
       replacementCount: dbReplacementCount,
       damagedCount,

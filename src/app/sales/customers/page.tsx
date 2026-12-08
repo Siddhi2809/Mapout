@@ -1142,48 +1142,7 @@ export default function CustomersPage() {
                     </div>
                   </div>
 
-                  {/* Business Terms & Status */}
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4" /> 6. Business Credit Terms & Status
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Payment Terms</label>
-                        <select
-                          value={formPaymentTerms}
-                          onChange={(e) => setFormPaymentTerms(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        >
-                          <option value="Net 30 Days">Net 30 Days</option>
-                          <option value="Net 15 Days">Net 15 Days</option>
-                          <option value="Immediate">Immediate / Advance</option>
-                          <option value="Net 45 Days">Net 45 Days</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Credit Limit (₹)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={formCreditLimit}
-                          onChange={(e) => setFormCreditLimit(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Account Status</label>
-                        <select
-                          value={formStatus}
-                          onChange={(e) => setFormStatus(e.target.value as any)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition font-semibold"
-                        >
-                          <option value="ACTIVE">ACTIVE</option>
-                          <option value="INACTIVE">INACTIVE</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
+               
 
                   {/* Sticky Footer Buttons */}
                   <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 bg-slate-50/80 px-6 py-4 -mx-6 -mb-6 mt-6 shrink-0">

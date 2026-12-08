@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { SALES_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
 import { SalesOrder, SalesOrderItem, SalesOrderStatus, Quotation, QuotationStatus, SalesInvoice } from '@/types/erp';
@@ -1394,18 +1395,16 @@ export default function SalesOrdersPage() {
 
                     <div>
                       <label className="block text-slate-700 font-bold mb-1">Customer Name *</label>
-                      <select
-                        required
+                      <SearchableSelect
                         value={formCustomerId}
-                        onChange={(e) => handleCustomerSelect(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition cursor-pointer"
-                      >
-                        {customers.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.companyName} ({c.name}) - {c.city || 'N/A'}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(id) => handleCustomerSelect(id)}
+                        placeholder="Search customer by name, company, or city..."
+                        options={customers.map((c) => ({
+                          id: c.id,
+                          label: `${c.companyName} (${c.name})`,
+                          sublabel: c.city || 'N/A',
+                        }))}
+                      />
                     </div>
 
                     <div>
@@ -1572,30 +1571,26 @@ export default function SalesOrdersPage() {
                             return (
                               <tr key={idx} className="hover:bg-slate-50/80 transition">
                                 <td className="py-2 px-3">
-                                  <select
+                                  <SearchableSelect
                                     value={row.productId}
-                                    onChange={(e) => handleItemSelectChange(idx, e.target.value)}
-                                    title={row.productName}
-                                    className="w-full bg-white border border-slate-300 rounded-md px-2 py-1.5 text-xs text-slate-900 font-semibold focus:border-blue-600 focus:ring-1 focus:ring-blue-100 truncate shadow-2xs"
-                                  >
-                                    {formSaleType === 'Raw Material'
-                                      ? rawMaterials.map((rm) => {
-                                          const shortName = rm.name.length > 38 ? rm.name.slice(0, 38).trim() + '…' : rm.name;
-                                          return (
-                                            <option key={rm.id} value={rm.id} title={rm.name}>
-                                              {rm.sku ? `[${rm.sku}] ` : ''}{shortName}
-                                            </option>
-                                          );
-                                        })
-                                      : products.map((p) => {
-                                          const shortName = p.name.length > 38 ? p.name.slice(0, 38).trim() + '…' : p.name;
-                                          return (
-                                            <option key={p.id} value={p.id} title={p.name}>
-                                              {p.sku ? `[${p.sku}] ` : ''}{shortName}
-                                            </option>
-                                          );
-                                        })}
-                                  </select>
+                                    onChange={(id) => handleItemSelectChange(idx, id)}
+                                    placeholder={formSaleType === 'Raw Material' ? 'Search raw material...' : 'Search product...'}
+                                    options={
+                                      formSaleType === 'Raw Material'
+                                        ? rawMaterials.map((rm) => ({
+                                            id: rm.id,
+                                            label: rm.name,
+                                            sublabel: rm.sku || undefined,
+                                            badge: `Stock: ${rm.currentStock}`,
+                                          }))
+                                        : products.map((p) => ({
+                                            id: p.id,
+                                            label: p.name,
+                                            sublabel: p.sku || undefined,
+                                            badge: `Stock: ${p.currentStock}`,
+                                          }))
+                                    }
+                                  />
                                   <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-slate-500">
                                     <span>SKU: <strong className="text-blue-600">{row.sku}</strong></span>
                                     <span>•</span>

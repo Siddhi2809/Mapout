@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { PRODUCT_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
 import { BOM, BOMItem } from '@/types/erp';
@@ -407,19 +408,17 @@ export default function BOMPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div>
                     <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Select Product *</label>
-                    <select
-                      required
+                    <SearchableSelect
                       disabled={isEditModalOpen}
                       value={formProductId}
-                      onChange={(e) => setFormProductId(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 transition"
-                    >
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.sku})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(id) => setFormProductId(id)}
+                      placeholder="Search product by name or SKU..."
+                      options={products.map((p) => ({
+                        id: p.id,
+                        label: p.name,
+                        sublabel: p.sku || undefined,
+                      }))}
+                    />
                   </div>
                   <div>
                     <label className="block text-slate-700 text-[11px] mb-1 font-semibold">BOM Version</label>
@@ -468,23 +467,19 @@ export default function BOMPage() {
                       >
                         <div className="sm:col-span-5">
                           <label className="block text-slate-600 text-[10px] mb-1 font-semibold">Raw Material</label>
-                          <select
+                          <SearchableSelect
                             value={item.rawMaterialId}
-                            onChange={(e) => handleMaterialSelectChange(idx, e.target.value)}
-                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none"
-                          >
-                            {rawMaterials.filter((rm) => (rm.status || 'ACTIVE') === 'ACTIVE' || rm.id === item.rawMaterialId).length === 0 ? (
-                              <option value="">No Active Raw Materials Found</option>
-                            ) : (
-                              rawMaterials
-                                .filter((rm) => (rm.status || 'ACTIVE') === 'ACTIVE' || rm.id === item.rawMaterialId)
-                                .map((rm) => (
-                                  <option key={rm.id} value={rm.id}>
-                                    {rm.name} ({rm.sku}) — [{rm.category || 'Component'}] | Stock: {rm.currentStock} {rm.unit} | Cost: ₹{rm.unitCost}
-                                  </option>
-                                ))
-                            )}
-                          </select>
+                            onChange={(id) => handleMaterialSelectChange(idx, id)}
+                            placeholder="Search raw material by name or SKU..."
+                            options={rawMaterials
+                              .filter((rm) => (rm.status || 'ACTIVE') === 'ACTIVE' || rm.id === item.rawMaterialId)
+                              .map((rm) => ({
+                                id: rm.id,
+                                label: rm.name,
+                                sublabel: `${rm.sku || ''} · ${rm.category || 'Component'} · ₹${rm.unitCost}`,
+                                badge: `${rm.currentStock} ${rm.unit}`,
+                              }))}
+                          />
                         </div>
                         <div className="sm:col-span-2">
                           <label className="block text-slate-600 text-[10px] mb-1 font-semibold">Qty / Unit</label>

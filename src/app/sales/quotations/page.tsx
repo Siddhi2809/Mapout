@@ -484,7 +484,7 @@ function QuotationsPageContent() {
     const validD = new Date();
     validD.setDate(validD.getDate() + 7);
     setFormValidUntil(validD.toISOString().split('T')[0]);
-    setFormWarrantyPeriod('1 Year');
+    setFormWarrantyPeriod('6 Months');
     setFormFreightCharges(330);
     setFormAdjustment(0);
     setFormDeliveryTerms('10-15 Working Days After Receiving Purchase Order & Full Payment.');
@@ -504,7 +504,7 @@ function QuotationsPageContent() {
     setInputRate(0);
     setInputDiscount(0);
     setInputGstPercent(18);
-    setInputWarrantyPeriod('1 Year');
+    setInputWarrantyPeriod('6 Months');
     setIsCreateModalOpen(true);
   };
 
@@ -616,7 +616,7 @@ function QuotationsPageContent() {
     setInputRate(0);
     setInputDiscount(0);
     setInputGstPercent(18);
-    setInputWarrantyPeriod(formWarrantyPeriod || '1 Year');
+    setInputWarrantyPeriod(formWarrantyPeriod || '6 Months');
   };
 
   const handleRemoveFormItem = (index: number) => {
@@ -1314,17 +1314,17 @@ function QuotationsPageContent() {
           <div className="w-full overflow-hidden">
             <table className="w-full text-left border-collapse text-xs table-fixed">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  <th className="py-2.5 px-2.5 w-[14%]">Quotation #</th>
-                  <th className="py-2.5 px-1 w-[7%] text-center">Payment</th>
-                  <th className="py-2.5 px-2.5 w-[15%]">Customer</th>
-                  <th className="py-2.5 px-1.5 w-[8%]">Date / Valid</th>
-                  <th className="py-2.5 px-1 w-[6%] text-center">Warranty</th>
-                  <th className="py-2.5 px-2.5 w-[15%]">Items Summary</th>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  <th className="py-2.5 px-2 w-[10%]">Quotation #</th>
+                  <th className="py-2.5 px-1 w-[8%] text-center">Payment</th>
+                  <th className="py-2.5 px-2 w-[14%]">Customer</th>
+                  <th className="py-2.5 px-1.5 w-[9%]">Date / Valid</th>
+                  <th className="py-2.5 px-1 w-[9%] text-center">Warranty</th>
+                  <th className="py-2.5 px-2 w-[14%]">Items Summary</th>
                   <th className="py-2.5 px-2 text-right w-[9%]">Total (₹)</th>
-                  <th className="py-2.5 px-1 text-center w-[10%]">Status</th>
-                  <th className="py-2.5 px-1 text-center w-[10%]">Workflow</th>
-                  <th className="py-2.5 px-1 text-center w-[6%]">Actions</th>
+                  <th className="py-2.5 px-1 text-center w-[9%]">Status</th>
+                  <th className="py-2.5 px-1 text-center w-[9%]">Workflow</th>
+                  <th className="py-2.5 px-1 text-center w-[9%]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -1384,24 +1384,12 @@ function QuotationsPageContent() {
                         {/* Payment Mode (COD / Prepaid) */}
                         <td className="py-2.5 px-1 text-center align-middle">
                           <div className="flex flex-col items-center justify-center gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const nextMode = q.paymentMode === 'COD' ? 'Prepaid' : 'COD';
-                                updateQuotation(q.id, { paymentMode: nextMode });
-                                showNotification(
-                                  'success',
-                                  `Quotation ${q.quotationNumber} payment mode changed to "${nextMode}".${
-                                    nextMode === 'COD' ? ' Now displayed in COD Orders!' : ''
-                                  }`
-                                );
-                              }}
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold cursor-pointer transition shadow-2xs whitespace-nowrap ${
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold whitespace-nowrap ${
                                 q.paymentMode === 'COD'
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200'
-                                  : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100'
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
                               }`}
-                              title="Click to toggle Payment Mode (COD / Prepaid)"
                             >
                               {q.paymentMode === 'COD' ? (
                                 <>
@@ -1414,7 +1402,7 @@ function QuotationsPageContent() {
                                   <span>Prepaid</span>
                                 </>
                               )}
-                            </button>
+                            </span>
                             {q.paymentMode === 'COD' && (
                               <Link
                                 href={`/sales/cod?search=${encodeURIComponent(q.quotationNumber)}`}
@@ -1817,8 +1805,8 @@ function QuotationsPageContent() {
                       </button>
                     </div>
 
-                    {/* Search Results Dropdown List */}
-                    {isCustomerSelectorOpen && (
+                    {/* Search Results Dropdown List (only shown when searching) */}
+                    {isCustomerSelectorOpen && customerSearchQuery.trim().length > 0 && (
                       <div className="absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-2xl divide-y divide-slate-100 animate-in fade-in slide-in-from-top-1 duration-150">
                         {matchingCustomers.length === 0 ? (
                           <div className="p-4 text-center text-slate-500 text-xs">
