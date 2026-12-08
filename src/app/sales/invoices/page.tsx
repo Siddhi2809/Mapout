@@ -2396,6 +2396,7 @@ export default function InvoicesPage() {
                     <label className="block text-[10px] text-slate-600 font-bold mb-0.5">Paid Amount (₹) *</label>
                     <input
                       type="number"
+                      step="any"
                       min={1}
                       required
                       value={proofAmount}
@@ -2445,17 +2446,6 @@ export default function InvoicesPage() {
                       value={proofDate}
                       onChange={(e) => setProofDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-700 mb-0.5">Transaction / UTR Ref *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. UTR / UPI Ref"
-                      value={proofRef}
-                      onChange={(e) => setProofRef(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:bg-white focus:border-blue-600 focus:outline-none"
                     />
                   </div>
                 </div>

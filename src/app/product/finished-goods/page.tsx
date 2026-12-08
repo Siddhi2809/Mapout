@@ -164,7 +164,9 @@ export default function FinishedGoodsPage() {
       (p.productCode || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchProd = selectedProductFilter === 'ALL' || p.id === selectedProductFilter;
     return matchSearch && matchProd;
-  });
+  }).sort((a, b) =>
+    (a.sku || a.productCode || a.name).localeCompare(b.sku || b.productCode || b.name, undefined, { numeric: true })
+  );
 
   const filteredTransactions = fgTransactions.filter((t) => {
     const matchSearch =
@@ -301,18 +303,6 @@ export default function FinishedGoodsPage() {
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
               <Filter className="w-3.5 h-3.5 text-slate-500" /> Product Filter:
             </div>
-            <select
-              value={selectedProductFilter}
-              onChange={(e) => setSelectedProductFilter(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
-            >
-              <option value="ALL">All Products Master ({products.length})</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.sku})
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 

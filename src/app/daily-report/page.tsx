@@ -31,6 +31,7 @@ interface AssignedTaskItem {
   dueDate: string;
   status: string;
   notes?: string;
+  updatedAt?: string;
 }
 
 export default function DailyReportPage() {
@@ -165,6 +166,12 @@ export default function DailyReportPage() {
     if (!currentUser) return SALES_NAV;
     if (currentUser.role === 'RAW_MATERIAL') return RAW_MATERIAL_NAV;
     if (currentUser.role === 'PRODUCT') return PRODUCT_NAV;
+    if (currentUser.role === 'PRODUCT_STAFF') {
+      return [
+        { label: 'My Daily Report', href: '/daily-report', icon: ClipboardList },
+        { label: 'My Assigned Tasks', href: '/daily-report#assigned-tasks', icon: CheckCircle2 },
+      ];
+    }
     return SALES_NAV;
   };
 
@@ -329,7 +336,7 @@ export default function DailyReportPage() {
         </div>
 
         {/* My Assigned Tasks */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div id="assigned-tasks" className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-blue-600" />
@@ -368,6 +375,17 @@ export default function DailyReportPage() {
                     <span>Due: {t.dueDate}</span>
                     <span>Priority: {t.priority}</span>
                     <span>Team: {t.assignedTeam}</span>
+                    {t.status === 'Completed' && t.updatedAt && (
+                      <span className="text-emerald-700 font-medium">
+                        Completed: {new Date(t.updatedAt).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    )}
                   </div>
                   {t.notes && (
                     <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">

@@ -238,6 +238,26 @@ export async function PUT(request: Request) {
   try {
     const body = await request.json();
 
+    // 0. Handle Batch Additions (Used when production staff completes & manager approves)
+    if (Array.isArray(body.additions)) {
+      const results: any[] = [];
+      for (const item of body.additions) {
+        const itemQty = parseFloat(item.quantity || 0);
+        if (itemQty <= 0) continue;
+        const targetId = item.productId || item.id;
+        if (!targetId) continue;
+        const updated = await prisma.productMaster.update({
+          where: { id: targetId },
+          data: {
+            openingStock: { increment: itemQty },
+            currentStock: { increment: itemQty },
+          },
+        });
+        results.push(updated);
+      }
+      return NextResponse.json({ success: true, data: results });
+    }
+
     // 1. Handle Batch Deductions (Used when production completes/packs sales orders)
     if (Array.isArray(body.deductions)) {
       const results: any[] = [];

@@ -108,6 +108,30 @@ export const DEMO_CREDENTIALS: DemoUser[] = [
     status: 'ACTIVE',
     isIndividualSales: false,
   },
+  {
+    id: 'usr_prod_staff_1',
+    email: 'prod1@crm.com',
+    password: 'Prod1@123',
+    name: 'Production Staff 1',
+    role: 'PRODUCT_STAFF',
+    roleTitle: 'Production Associate',
+    redirectRoute: '/daily-report',
+    phone: '+91 98406 77890',
+    status: 'ACTIVE',
+    isIndividualSales: false,
+  },
+  {
+    id: 'usr_prod_staff_2',
+    email: 'prod2@crm.com',
+    password: 'Prod2@123',
+    name: 'Production Staff 2',
+    role: 'PRODUCT_STAFF',
+    roleTitle: 'Production Associate',
+    redirectRoute: '/daily-report',
+    phone: '+91 98406 77891',
+    status: 'ACTIVE',
+    isIndividualSales: false,
+  },
 ];
 
 /**

@@ -46,6 +46,7 @@ export default function CODOrdersPage() {
     customers,
     invoices,
     quotations,
+    customerPayments,
     createCustomerPaymentFull,
     createInvoiceFromQuotation,
     activeRole,
@@ -139,6 +140,14 @@ export default function CODOrdersPage() {
             warrantyPeriod: item.warrantyPeriod || q.warrantyPeriod || '1 Year',
           }));
 
+          const paidForQuote = (customerPayments || [])
+            .filter(
+              (p: any) =>
+                p.invoiceId === q.id ||
+                p.invoiceNumber === q.quotationNumber
+            )
+            .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
+
           const quoteOrderObj: CodRecord = {
             id: `cod_qt_${q.id}`,
             orderNumber: q.quotationNumber,
@@ -157,8 +166,13 @@ export default function CODOrdersPage() {
             gstAmount: q.taxAmount || 0,
             totalAmount: q.totalAmount,
             grandTotal: q.totalAmount,
-            amountPaid: 0,
-            paymentStatus: 'UNPAID',
+            amountPaid: paidForQuote,
+            paymentStatus:
+              paidForQuote >= (q.totalAmount || 0) && (q.totalAmount || 0) > 0
+                ? 'PAID'
+                : paidForQuote > 0
+                ? 'PARTIAL'
+                : 'UNPAID',
             dispatchStatus: 'Pending',
             orderStatus: (q.status as any) || 'Draft',
             paymentMode: 'COD',
@@ -876,9 +890,9 @@ export default function CODOrdersPage() {
                   <input
                     type="number"
                     min="1"
-                    max={collectTargetOrder.grandTotal}
-                    value={collectAmount}
-                    onChange={(e) => setCollectAmount(parseFloat(e.target.value) || 0)}
+                    step="any"
+                    value={collectAmount || ''}
+                    onChange={(e) => setCollectAmount(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                     required
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white"
                   />

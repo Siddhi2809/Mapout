@@ -43,6 +43,7 @@ export const PRODUCT_NAV: NavItem[] = [
   { label: 'BOM', href: '/product/bom', icon: Layers },
   { label: 'Finished Goods', href: '/product/finished-goods', icon: PackageCheck },
   { label: 'Returns / Replacement', href: '/product/returns', icon: RotateCcw },
+  { label: 'Team Tasks', href: '/product/tasks', icon: FileCheck },
  
 ];
 

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { PRODUCT_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
 import { ProductMaster, ProductRawMaterialQuantity } from '@/types/erp';
@@ -53,7 +54,7 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedBrand, setSelectedBrand] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [sortBy, setSortBy] = useState<string>('name');
+  const [sortBy, setSortBy] = useState<string>('code');
 
   // Modal States
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -158,26 +159,24 @@ export default function ProductsPage() {
       discount: '0',
       gstPercent: '18',
       hsnSac: '85444290',
-      openingStock: '0',
-      currentStock: '0',
-      minStock: '20',
-      maxStock: '1000',
+      openingStock: '',
+      currentStock: '',
+      minStock: '',
+      maxStock: '',
       imageUrl: '',
       status: 'ACTIVE',
       compatibilityItems: [{ compatibleItem: '', notes: '' }],
-      rawMaterialQuantities: firstRM
-        ? [
-            {
-              rawMaterialId: firstRM.id,
-              rawMaterialName: firstRM.name,
-              sku: firstRM.sku,
-              unit: firstRM.unit,
-              quantityUsed: 1,
-              wastagePercent: 2,
-              notes: '',
-            },
-          ]
-        : [],
+      rawMaterialQuantities: [
+        {
+          rawMaterialId: '',
+          rawMaterialName: '',
+          sku: '',
+          unit: '',
+          quantityUsed: '' as any,
+          wastagePercent: '' as any,
+          notes: '',
+        },
+      ],
     });
     setFormError(null);
     setIsAddModalOpen(true);
@@ -310,12 +309,12 @@ export default function ProductsPage() {
       rawMaterialQuantities: [
         ...formData.rawMaterialQuantities,
         {
-          rawMaterialId: firstRM.id,
-          rawMaterialName: firstRM.name,
-          sku: firstRM.sku,
-          unit: firstRM.unit,
-          quantityUsed: 1,
-          wastagePercent: 0,
+          rawMaterialId: '',
+          rawMaterialName: '',
+          sku: '',
+          unit: '',
+          quantityUsed: '' as any,
+          wastagePercent: '' as any,
           notes: '',
         },
       ],
@@ -736,7 +735,13 @@ export default function ProductsPage() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {filteredProducts.map((p) => {
-                  const isLow = p.currentStock <= p.minStock;
+                  const soldOrdersCount = (salesOrders || [])
+                    .filter((so: any) => (so.orderStatus || '').toUpperCase() !== 'CANCELLED' && (so.orderStatus || '').toUpperCase() !== 'DRAFT')
+                    .flatMap((so: any) => so.items || [])
+                    .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name)
+                    .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
+                  const availableStock = Math.max(0, (p.openingStock ?? p.currentStock ?? 0) - soldOrdersCount);
+                  const isLow = availableStock <= p.minStock;
                   const activeBOM = boms.find((b) => b.productId === p.id && b.status === 'Active') || boms.find((b) => b.productId === p.id);
                   const rmQuantities = p.rawMaterialQuantities && p.rawMaterialQuantities.length > 0
                     ? p.rawMaterialQuantities
@@ -778,11 +783,17 @@ export default function ProductsPage() {
                         {p.returnCount && p.returnCount > 0 ? `+${p.returnCount}` : '-'}
                       </td>
                       <td className="p-3.5 text-right font-bold font-mono text-blue-700">
-                        {p.salesCount && p.salesCount > 0 ? `-${p.salesCount}` : '0'}
+                        {(() => {
+                          const totalSales = (p.salesCount && p.salesCount > 0) ? p.salesCount : soldOrdersCount;
+                          return totalSales > 0 ? `-${totalSales}` : '0';
+                        })()}
                       </td>
                       <td className="p-3.5 text-right font-black font-mono text-emerald-700 text-sm">
                         <span className={isLow ? 'text-amber-700 font-extrabold' : 'text-emerald-700'}>
-                          {Math.max(0, (Number(p.openingStock) || 0) + (Number(p.returnCount) || 0) - (Number(p.salesCount) || 0))}
+                          {(() => {
+                            const totalSales = (p.salesCount && p.salesCount > 0) ? p.salesCount : soldOrdersCount;
+                            return Math.max(0, (Number(p.openingStock) || 0) + (Number(p.returnCount) || 0) - totalSales);
+                          })()}
                         </span>
                       </td>
                       <td className="p-3.5 text-right text-slate-600 font-medium">{p.minStock}</td>
@@ -967,23 +978,19 @@ export default function ProductsPage() {
                         >
                           <div className="sm:col-span-6">
                             <label className="block text-slate-700 text-[10px] mb-1 font-semibold">Raw Material Component</label>
-                            <select
+                            <SearchableSelect
                               value={item.rawMaterialId}
-                              onChange={(e) => handleRMSelectChange(idx, e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
-                            >
-                              {rawMaterials.filter((rm) => (rm.status || 'ACTIVE') === 'ACTIVE' || rm.id === item.rawMaterialId).length === 0 ? (
-                                <option value="">No Active Raw Materials Found</option>
-                              ) : (
-                                rawMaterials
-                                  .filter((rm) => (rm.status || 'ACTIVE') === 'ACTIVE' || rm.id === item.rawMaterialId)
-                                  .map((rm) => (
-                                    <option key={rm.id} value={rm.id}>
-                                      {rm.name} ({rm.sku}) — [{rm.category || 'Component'}] | Stock: {rm.currentStock} {rm.unit} | Cost: ₹{rm.unitCost}
-                                    </option>
-                                  ))
-                              )}
-                            </select>
+                              onChange={(id) => handleRMSelectChange(idx, id)}
+                              placeholder="Search raw material by name or SKU..."
+                              options={rawMaterials
+                                .filter((rm) => (rm.status || 'ACTIVE') === 'ACTIVE' || rm.id === item.rawMaterialId)
+                                .map((rm) => ({
+                                  id: rm.id,
+                                  label: rm.name,
+                                  sublabel: `${rm.sku || ''} · ${rm.category || 'Component'} · ₹${rm.unitCost}`,
+                                  badge: `${rm.currentStock} ${rm.unit}`,
+                                }))}
+                            />
                           </div>
 
                           <div className="sm:col-span-3">

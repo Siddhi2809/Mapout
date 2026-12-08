@@ -371,12 +371,29 @@ function QuotationsPageContent() {
     }
   };
 
-  const handleQuickDownloadPdf = (quote: Quotation) => {
-    setSelectedQuotation(quote);
-    setIsViewModalOpen(true);
-    setTimeout(() => {
-      window.print();
-    }, 400);
+  const handleQuickDownloadPdf = async (quote: Quotation) => {
+    try {
+      showNotification('success', `Generating PDF for ${quote.quotationNumber}...`);
+      const custObj = customers.find(
+        (c) =>
+          c.id === quote.customerId ||
+          c.name === quote.customerName ||
+          c.companyName === quote.customerName
+      );
+      const res = await fetch('/api/quotations/upload-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: quote, customer: custObj }),
+      });
+      const data = await res.json();
+      if (data?.success && data.pdfUrl) {
+        window.open(data.pdfUrl, '_blank');
+      } else {
+        showNotification('error', data?.message || 'Failed to generate quotation PDF.');
+      }
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Failed to generate quotation PDF.');
+    }
   };
 
   // Quick Follow-up Modal State
@@ -2309,10 +2326,33 @@ function QuotationsPageContent() {
                         <span className="font-semibold">₹{formCalculations.freightCharges.toFixed(2)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between text-slate-600">
-                      <span>GST Tax (IGST/CGST):</span>
-                      <span className="font-semibold">+₹{formCalculations.taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
+                    {(() => {
+                      const selCust = customers.find((c) => c.id === formCustomerId);
+                      const isMaharashtra =
+                        (selCust?.state || '').toLowerCase().includes('maharashtra') ||
+                        (formBillingAddress || '').toLowerCase().includes('maharashtra');
+                      if (isMaharashtra) {
+                        const halfTax = formCalculations.taxAmount / 2;
+                        return (
+                          <>
+                            <div className="flex justify-between text-slate-600">
+                              <span>CGST (9%):</span>
+                              <span className="font-semibold">+₹{halfTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="flex justify-between text-slate-600">
+                              <span>SGST (9%):</span>
+                              <span className="font-semibold">+₹{halfTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                          </>
+                        );
+                      }
+                      return (
+                        <div className="flex justify-between text-slate-600">
+                          <span>IGST &amp; CGST:</span>
+                          <span className="font-semibold">+₹{formCalculations.taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                      );
+                    })()}
                     <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 pt-1">
                       <span>Total Amount:</span>
                       <span className="text-blue-700">₹{formCalculations.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
@@ -2401,7 +2441,7 @@ function QuotationsPageContent() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => window.print()}
+                    onClick={() => selectedQuotation && handleQuickDownloadPdf(selectedQuotation)}
                     className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -2417,7 +2457,7 @@ function QuotationsPageContent() {
               </div>
 
               {/* Exact Paper Document Formatted Container (Matches User's Sunyash Quotation PDF) */}
-              <div className="p-4 md:p-8 overflow-y-auto flex-1 font-sans text-slate-900 bg-slate-100 print:bg-white print:p-0 print:overflow-visible">
+              <div id="quotation-print-area" className="p-4 md:p-8 overflow-y-auto flex-1 font-sans text-slate-900 bg-slate-100 print:bg-white print:p-0 print:overflow-visible">
                 {(() => {
                   const cust = customers.find((c) => c.id === selectedQuotation.customerId);
                   const accountName = selectedQuotation.customerName || cust?.name || 'BTM SHOPPEE';

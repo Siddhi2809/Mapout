@@ -24,6 +24,7 @@ interface AdminTask {
   notes?: string;
   createdBy?: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 const TEAMS = [
@@ -318,6 +319,17 @@ export default function AdminTasksPage() {
                           <option value="In Progress">In Progress</option>
                           <option value="Completed">Completed</option>
                         </select>
+                        {t.status === 'Completed' && t.updatedAt && (
+                          <div className="text-[11px] text-emerald-700 mt-0.5">
+                            {new Date(t.updatedAt).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))

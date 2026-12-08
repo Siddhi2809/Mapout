@@ -123,7 +123,7 @@ export default function CustomersPage() {
   const [formCustomerSource, setFormCustomerSource] = useState('Website');
   const [formPaymentTerms, setFormPaymentTerms] = useState('Net 30 Days');
   const [formCreditLimit, setFormCreditLimit] = useState('150000');
-  const [formAssignedSalesUser, setFormAssignedSalesUser] = useState('Rajesh Kumar');
+  const [formAssignedSalesUser, setFormAssignedSalesUser] = useState('');
   const [formFollowUpDate, setFormFollowUpDate] = useState('');
   const [formNotes, setFormNotes] = useState('');
   const [formStatus, setFormStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
@@ -177,7 +177,11 @@ export default function CustomersPage() {
       .sort((a, b) => {
         if (sortBy === 'sales') return (b.totalSales || 0) - (a.totalSales || 0);
         if (sortBy === 'outstanding') return (b.totalOutstanding || 0) - (a.totalOutstanding || 0);
-        return a.companyName.localeCompare(b.companyName);
+        return (a.customerNumber || a.customerCode || a.companyName).localeCompare(
+          b.customerNumber || b.customerCode || b.companyName,
+          undefined,
+          { numeric: true }
+        );
       });
   }, [customers, searchQuery, statusFilter, categoryFilter, cityFilter, startDate, endDate, sortBy, scopedSalesperson]);
 
@@ -203,7 +207,7 @@ export default function CustomersPage() {
     setFormCustomerSource('Website');
     setFormPaymentTerms('Net 30 Days');
     setFormCreditLimit('150000');
-    setFormAssignedSalesUser(scopedSalesperson || 'Rajesh Kumar');
+    setFormAssignedSalesUser(scopedSalesperson || '');
     setFormFollowUpDate('');
     setFormNotes('');
     setFormStatus('ACTIVE');
@@ -233,7 +237,7 @@ export default function CustomersPage() {
     setFormCustomerSource(c.customerSource || 'Website');
     setFormPaymentTerms(c.paymentTerms || 'Net 30 Days');
     setFormCreditLimit(String(c.creditLimit));
-    setFormAssignedSalesUser(c.assignedSalesUser || 'Rajesh Kumar');
+    setFormAssignedSalesUser(c.assignedSalesUser || '');
     setFormFollowUpDate(c.nextFollowUpDate || '');
     setFormNotes(c.notes || '');
     setFormStatus(c.status);
