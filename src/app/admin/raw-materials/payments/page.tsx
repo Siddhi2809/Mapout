@@ -230,7 +230,6 @@ export default function AdminSupplierPaymentsPage() {
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Select Supplier *</label>
                 <select
-                  required
                   value={paymentForm.supplierId}
                   onChange={(e) => {
                     const s = suppliers.find((sup) => sup.id === e.target.value);
@@ -256,7 +255,6 @@ export default function AdminSupplierPaymentsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Amount Disbursed (₹) *</label>
                   <input
                     type="number"
-                    required
                     placeholder="45000"
                     value={paymentForm.amount}
                     onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
@@ -289,7 +287,6 @@ export default function AdminSupplierPaymentsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Bank UTR / Ref No *</label>
                   <input
                     type="text"
-                    required
                     placeholder="UTR-2026-987"
                     value={paymentForm.referenceNo}
                     onChange={(e) => setPaymentForm({ ...paymentForm, referenceNo: e.target.value })}

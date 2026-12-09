@@ -376,7 +376,6 @@ export default function AmazonSaleOrdersPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={orderNumber}
                     onChange={(e) => setOrderNumber(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -388,7 +387,6 @@ export default function AmazonSaleOrdersPage() {
                   </label>
                   <input
                     type="date"
-                    required
                     value={orderDate}
                     onChange={(e) => setOrderDate(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -454,7 +452,6 @@ export default function AmazonSaleOrdersPage() {
                         <input
                           type="number"
                           min={1}
-                          required
                           value={line.quantity || ''}
                           onChange={(e) =>
                             handleLineChange(index, 'quantity', e.target.value === '' ? ('' as any) : Number(e.target.value))

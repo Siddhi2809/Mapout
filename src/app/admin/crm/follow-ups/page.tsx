@@ -352,7 +352,6 @@ export default function AdminFollowUpsPage() {
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Select Customer *</label>
                 <select
-                  required
                   value={newFollowUp.customerId}
                   onChange={(e) => {
                     const c = customers.find((cust) => cust.id === e.target.value);
@@ -377,7 +376,6 @@ export default function AdminFollowUpsPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Purpose / Agenda *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Discuss bulk pricing quote / payment check"
                   value={newFollowUp.purpose}
                   onChange={(e) => setNewFollowUp({ ...newFollowUp, purpose: e.target.value })}

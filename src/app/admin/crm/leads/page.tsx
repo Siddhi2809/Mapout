@@ -337,7 +337,6 @@ export default function AdminLeadsPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Company / Organization *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Metro Auto Parts Ltd"
                   value={leadForm.companyName}
                   onChange={(e) => setLeadForm({ ...leadForm, companyName: e.target.value })}
@@ -350,7 +349,6 @@ export default function AdminLeadsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Contact Person *</label>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. Ramesh Patel"
                     value={leadForm.contactPerson}
                     onChange={(e) => setLeadForm({ ...leadForm, contactPerson: e.target.value })}
@@ -374,7 +372,6 @@ export default function AdminLeadsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address</label>
                   <input
                     type="email"
-                    required
                     placeholder="ramesh@metroauto.in"
                     value={leadForm.email}
                     onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}

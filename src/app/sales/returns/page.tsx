@@ -344,7 +344,6 @@ export default function SalesReturnsPage() {
                   <div>
                     <label className="block text-slate-700 font-bold mb-1">Select Customer Account *</label>
                     <select
-                      required
                       value={formCustomerId}
                       onChange={(e) => setFormCustomerId(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -376,7 +375,6 @@ export default function SalesReturnsPage() {
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Select Product Returned *</label>
                   <select
-                    required
                     value={formProductId}
                     onChange={(e) => setFormProductId(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -394,7 +392,6 @@ export default function SalesReturnsPage() {
                     <label className="block text-slate-700 font-bold mb-1">Total Sale Qty</label>
                     <input
                       type="number"
-                      required
                       min="1"
                       value={formQuantity}
                       onChange={(e) => setFormQuantity(e.target.value)}
@@ -405,7 +402,6 @@ export default function SalesReturnsPage() {
                     <label className="block text-slate-700 font-bold mb-1">Returned Qty *</label>
                     <input
                       type="number"
-                      required
                       min="1"
                       value={formReturnedQuantity}
                       onChange={(e) => setFormReturnedQuantity(e.target.value)}
@@ -460,7 +456,6 @@ export default function SalesReturnsPage() {
                   <label className="block text-slate-700 font-bold mb-1">Defect Description / Customer Notes *</label>
                   <textarea
                     rows={2}
-                    required
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
                     placeholder="Details reported by client..."

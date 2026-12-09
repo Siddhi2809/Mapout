@@ -316,27 +316,7 @@ export default function SuppliersPage() {
     e.preventDefault();
     setFormError('');
 
-    if (!formData.name.trim()) {
-      setFormError('Supplier Name is required.');
-      return;
-    }
-    if (!formData.companyName.trim()) {
-      setFormError('Company Name is required.');
-      return;
-    }
-    if (!formData.contactPerson.trim()) {
-      setFormError('Contact Person / Representative is required.');
-      return;
-    }
-    if (!formData.supplierCode.trim()) {
-      setFormError('Supplier Code is required.');
-      return;
-    }
 
-    if (!formData.phone.trim()) {
-      setFormError('Mobile / Phone is required.');
-      return;
-    }
     if (!formData.email.trim()) {
       setFormError('Email address is required.');
       return;
@@ -409,7 +389,7 @@ export default function SuppliersPage() {
           </div>
         )}
 
-        {/* Page Header */}
+        {/* Page Header*/}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
@@ -472,7 +452,7 @@ export default function SuppliersPage() {
           </div>
         </div>
 
-        {/* Search & Filter Toolbar */}
+        {/* Search & Filter Toolbar*/}
         <div className="erp-card p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="relative md:col-span-2">
@@ -515,7 +495,7 @@ export default function SuppliersPage() {
           </div>
         </div>
 
-        {/* Suppliers Data Table */}
+        {/* Suppliers Data Table*/}
         <div className="erp-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
@@ -628,7 +608,7 @@ export default function SuppliersPage() {
           </div>
         </div>
 
-        {/* MODAL 1: ADD / EDIT SUPPLIER */}
+        {/* MODAL 1: ADD / EDIT SUPPLIER*/}
         {isAddModalOpen && (
           <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
@@ -665,11 +645,10 @@ export default function SuppliersPage() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Supplier Short Name <span className="text-rose-500">*</span>
+                      Supplier Short Name 
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="e.g. PolyTech Connectors"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -679,11 +658,10 @@ export default function SuppliersPage() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Full Registered Company Name <span className="text-rose-500">*</span>
+                      Full Registered Company Name 
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="e.g. PolyTech Electrical Components Pvt Ltd"
                       value={formData.companyName}
                       onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
@@ -693,11 +671,10 @@ export default function SuppliersPage() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Contact Person / Representative <span className="text-rose-500">*</span>
+                      Contact Person / Representative 
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="e.g. Rajesh Sharma"
                       value={formData.contactPerson}
                       onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
@@ -707,11 +684,10 @@ export default function SuppliersPage() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Mobile / Phone Number <span className="text-rose-500">*</span>
+                      Mobile / Phone Number 
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="+91 98402 11223"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -721,11 +697,10 @@ export default function SuppliersPage() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Email Address <span className="text-rose-500">*</span>
+                      Email Address 
                     </label>
                     <input
                       type="email"
-                      required
                       placeholder="sales@polytechconnect.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -735,11 +710,10 @@ export default function SuppliersPage() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      GST Number <span className="text-rose-500">*</span>
+                      GST Number 
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="24AAACP1234F1Z5"
                       value={formData.gstNumber}
                       onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
@@ -810,7 +784,7 @@ export default function SuppliersPage() {
                   </div>
                 </div>
 
-                {/* Bank Account Details Section */}
+                {/* Bank Account Details Section*/}
                 <div className="pt-2 border-t border-slate-100 space-y-3">
                   <h4 className="text-xs font-bold text-slate-900 flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-blue-600" /> Bank & Settlement Details
@@ -869,7 +843,7 @@ export default function SuppliersPage() {
                   </div>
                 </div>
 
-                {/* Purchased Raw Products (Custom Checkbox Multi-Select UI) */}
+                {/* Purchased Raw Products (Custom Checkbox Multi-Select UI)*/}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-slate-700 block">
@@ -880,7 +854,7 @@ export default function SuppliersPage() {
                     </span>
                   </div>
 
-                  {/* Searchable / Scrollable Checkbox List */}
+                  {/* Searchable / Scrollable Checkbox List*/}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1.5 scrollbar-thin">
                     {rawMaterials.length === 0 ? (
                       <p className="text-xs text-slate-500 py-2 text-center">No raw products available in inventory.</p>
@@ -929,7 +903,7 @@ export default function SuppliersPage() {
                     )}
                   </div>
 
-                  {/* Selected Tag Badges */}
+                  {/* Selected Tag Badges*/}
                   {formData.rawMaterialIds.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {formData.rawMaterialIds.map((id) => {
@@ -1006,7 +980,7 @@ export default function SuppliersPage() {
           </div>
         )}
 
-        {/* MODAL 2: VIEW SUPPLIER DETAILS & TRANSACTIONS */}
+        {/* MODAL 2: VIEW SUPPLIER DETAILS & TRANSACTIONS*/}
         {viewingSupplier && (
           <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-4xl w-full p-6 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
@@ -1027,7 +1001,7 @@ export default function SuppliersPage() {
                 </button>
               </div>
 
-              {/* Financial Quick Stats */}
+              {/* Financial Quick Stats*/}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-slate-500 font-medium">Total Purchase</div>
@@ -1052,7 +1026,7 @@ export default function SuppliersPage() {
                 </div>
               </div>
 
-              {/* Information Grid */}
+              {/* Information Grid*/}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <div className="text-slate-500 font-semibold uppercase text-[10px]">Contact Info</div>
@@ -1087,7 +1061,7 @@ export default function SuppliersPage() {
                 </div>
               </div>
 
-              {/* Raw Materials Supplied */}
+              {/* Raw Materials Supplied*/}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-slate-900 flex items-center gap-2">
                   <Package className="w-4 h-4 text-blue-600" /> Materials Supplied by this Vendor
@@ -1136,7 +1110,7 @@ export default function SuppliersPage() {
                 </div>
               </div>
 
-              {/* Related Purchase Orders */}
+              {/* Related Purchase Orders*/}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-slate-900 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-600" /> Purchase Orders History
@@ -1180,7 +1154,7 @@ export default function SuppliersPage() {
           </div>
         )}
 
-        {/* MODAL 3: DELETE CONFIRMATION */}
+        {/* MODAL 3: DELETE CONFIRMATION*/}
         {deletingSupplierId && (
           <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
@@ -1208,7 +1182,7 @@ export default function SuppliersPage() {
             </div>
           </div>
         )}
-        {/* MODAL 4: IMPORT SUPPLIERS FROM CSV FILE */}
+        {/* MODAL 4: IMPORT SUPPLIERS FROM CSV FILE*/}
         {isImportModalOpen && (
           <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
@@ -1232,7 +1206,7 @@ export default function SuppliersPage() {
                 </button>
               </div>
 
-              {/* Sample Template & Download Action */}
+              {/* Sample Template & Download Action*/}
               <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-start gap-2.5">
                   <FileSpreadsheet className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
@@ -1252,7 +1226,7 @@ export default function SuppliersPage() {
                 </button>
               </div>
 
-              {/* File Upload Box */}
+              {/* File Upload Box*/}
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-slate-700 block">Select CSV File to Upload</label>
                 <div className="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-6 text-center bg-slate-50/50 hover:bg-emerald-50/30 transition cursor-pointer relative">
@@ -1270,7 +1244,7 @@ export default function SuppliersPage() {
                 </div>
               </div>
 
-              {/* Error Message */}
+              {/* Error Message*/}
               {importError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -1278,7 +1252,7 @@ export default function SuppliersPage() {
                 </div>
               )}
 
-              {/* Parsed Preview Table */}
+              {/* Parsed Preview Table*/}
               {parsedImportSuppliers.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -1316,7 +1290,7 @@ export default function SuppliersPage() {
                 </div>
               )}
 
-              {/* Action Buttons */}
+              {/* Action Buttons*/}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"

@@ -356,7 +356,6 @@ export default function AdminPurchaseOrdersPage() {
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Select Vendor *</label>
                 <select
-                  required
                   value={poForm.supplierId}
                   onChange={(e) => {
                     const sup = suppliers.find((s) => s.id === e.target.value);
@@ -380,7 +379,6 @@ export default function AdminPurchaseOrdersPage() {
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Select Raw Material *</label>
                 <select
-                  required
                   value={poForm.rawMaterialId}
                   onChange={(e) => {
                     const rm = rawMaterials.find((m) => m.id === e.target.value);
@@ -420,7 +418,6 @@ export default function AdminPurchaseOrdersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Order Quantity</label>
                   <input
                     type="number"
-                    required
                     value={poForm.quantity}
                     onChange={(e) => setPoForm({ ...poForm, quantity: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-600"
@@ -430,7 +427,6 @@ export default function AdminPurchaseOrdersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Unit Rate (₹)</label>
                   <input
                     type="number"
-                    required
                     value={poForm.unitCost}
                     onChange={(e) => setPoForm({ ...poForm, unitCost: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-600"

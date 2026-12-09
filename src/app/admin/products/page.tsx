@@ -384,7 +384,6 @@ export default function AdminProductsPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Product Title *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. MapOut Ultra V4 OBD Scanner"
                   value={productForm.name}
                   onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
@@ -397,7 +396,6 @@ export default function AdminProductsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">SKU Code *</label>
                   <input
                     type="text"
-                    required
                     placeholder="MAP-SCAN-004"
                     value={productForm.sku}
                     onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}

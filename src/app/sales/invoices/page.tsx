@@ -1126,7 +1126,6 @@ export default function InvoicesPage() {
                       value={payAmount}
                       onChange={(e) => setPayAmount(Number(e.target.value))}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none"
-                      required
                     />
                   </div>
                   <div className="flex flex-col justify-end">
@@ -1159,7 +1158,6 @@ export default function InvoicesPage() {
                       value={payDate}
                       onChange={(e) => setPayDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none"
-                      required
                     />
                   </div>
                   <div>
@@ -2398,7 +2396,6 @@ export default function InvoicesPage() {
                       type="number"
                       step="any"
                       min={1}
-                      required
                       value={proofAmount}
                       onChange={(e) => setProofAmount(Number(e.target.value))}
                       className="w-full bg-white border border-blue-300 rounded-lg px-2.5 py-1 text-xs text-slate-900 font-mono font-bold focus:border-blue-600 focus:outline-none"
@@ -2442,7 +2439,6 @@ export default function InvoicesPage() {
                     <label className="block text-[10px] font-bold text-slate-700 mb-0.5">Payment Date *</label>
                     <input
                       type="date"
-                      required
                       value={proofDate}
                       onChange={(e) => setProofDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none"

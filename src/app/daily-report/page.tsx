@@ -259,7 +259,6 @@ export default function DailyReportPage() {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                required
                 className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 font-medium focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
               />
             </div>
@@ -272,7 +271,6 @@ export default function DailyReportPage() {
               <textarea
                 value={work}
                 onChange={(e) => setWork(e.target.value)}
-                required
                 rows={6}
                 placeholder="Write your daily work summary here..."
                 className="w-full bg-white border border-slate-200 rounded-xl p-4 text-xs text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition placeholder:text-slate-400 resize-y"

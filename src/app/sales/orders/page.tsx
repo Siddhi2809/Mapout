@@ -99,7 +99,7 @@ export default function SalesOrdersPage() {
   const [formInvoiceNumber, setFormInvoiceNumber] = useState('');
   const [formCustomerId, setFormCustomerId] = useState('');
   const [formSalesChannel, setFormSalesChannel] = useState<string>('Distributor');
-  const [formSalesperson, setFormSalesperson] = useState('Rajesh Kumar');
+  const [formSalesperson, setFormSalesperson] = useState('');
   const [formShippingDetails, setFormShippingDetails] = useState('');
   const [formExpectedDelivery, setFormExpectedDelivery] = useState(
     new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
@@ -230,7 +230,7 @@ export default function SalesOrdersPage() {
 
     const defaultCustomer = customers.length > 0 ? customers[0] : null;
     const defaultCustomerId = defaultCustomer ? defaultCustomer.id : '';
-    const defaultSalesperson = scopedSalesperson || defaultCustomer?.assignedSalesUser || 'Rajesh Kumar';
+    const defaultSalesperson = scopedSalesperson || '';
     const defaultChannel = defaultCustomer?.customerSource || 'Distributor';
     const defaultShipping = defaultCustomer?.shippingAddress || (defaultCustomer?.address ? `${defaultCustomer.address}, ${defaultCustomer.city}` : '');
 
@@ -288,6 +288,20 @@ export default function SalesOrdersPage() {
     setFormCreateQuotation(true);
     setAllowBackorder(false);
     setFormError(null);
+    setOrderItems([
+      {
+        productId: '',
+        productName: '',
+        sku: '',
+        unit: 'PCS',
+        availableStock: 0,
+        quantity: '' as any,
+        sellingPrice: '' as any,
+        discount: '' as any,
+        gstPercent: 18,
+        itemType: 'PRODUCT',
+      },
+    ]);
     setIsCreateModalOpen(true);
   };
 

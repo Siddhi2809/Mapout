@@ -334,7 +334,6 @@ export default function AdminRawMaterialsPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Material Name *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Copper Wire Harness Spec 2.5mm"
                   value={rmForm.name}
                   onChange={(e) => setRmForm({ ...rmForm, name: e.target.value })}
@@ -347,7 +346,6 @@ export default function AdminRawMaterialsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">SKU Code *</label>
                   <input
                     type="text"
-                    required
                     placeholder="RM-COP-005"
                     value={rmForm.sku}
                     onChange={(e) => setRmForm({ ...rmForm, sku: e.target.value })}

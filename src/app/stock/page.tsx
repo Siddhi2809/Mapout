@@ -1741,7 +1741,6 @@ export default function CentralizedStockPage({
                     type="number"
                     step="any"
                     min="0"
-                    required
                     placeholder="Enter final current stock..."
                     value={newQuantityInput}
                     onChange={(e) => setNewQuantityInput(e.target.value)}
@@ -1818,7 +1817,6 @@ export default function CentralizedStockPage({
                       value={customReason}
                       onChange={(e) => setCustomReason(e.target.value)}
                       className="w-full mt-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-blue-500"
-                      required
                     />
                   )}
                 </div>

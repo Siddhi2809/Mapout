@@ -424,7 +424,6 @@ export default function BOMPage() {
                     <label className="block text-slate-700 text-[11px] mb-1 font-semibold">BOM Version</label>
                     <input
                       type="number"
-                      required
                       value={formVersion}
                       onChange={(e) => setFormVersion(parseInt(e.target.value, 10) || 1)}
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 transition"

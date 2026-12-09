@@ -394,7 +394,6 @@ export default function DispatchPage() {
                     <div>
                       <label className="block text-slate-700 font-bold mb-1">Select Confirmed Sales Order *</label>
                       <select
-                        required
                         value={formSoId}
                         onChange={(e) => handleSoChange(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -410,7 +409,6 @@ export default function DispatchPage() {
                       <label className="block text-slate-700 font-bold mb-1">Dispatch Date *</label>
                       <input
                         type="date"
-                        required
                         value={formDispatchDate}
                         onChange={(e) => setFormDispatchDate(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -420,7 +418,6 @@ export default function DispatchPage() {
                       <label className="block text-slate-700 font-bold mb-1">Transporter Name *</label>
                       <input
                         type="text"
-                        required
                         value={formTransporter}
                         onChange={(e) => setFormTransporter(e.target.value)}
                         placeholder="e.g. VRL Logistics / BlueDart"
@@ -441,7 +438,6 @@ export default function DispatchPage() {
                       <label className="block text-slate-700 font-bold mb-1">Tracking / LR Number *</label>
                       <input
                         type="text"
-                        required
                         value={formTrackingNumber}
                         onChange={(e) => setFormTrackingNumber(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"

@@ -893,7 +893,6 @@ export default function CODOrdersPage() {
                     step="any"
                     value={collectAmount || ''}
                     onChange={(e) => setCollectAmount(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
-                    required
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
@@ -907,7 +906,6 @@ export default function CODOrdersPage() {
                       type="date"
                       value={collectDate}
                       onChange={(e) => setCollectDate(e.target.value)}
-                      required
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white font-mono"
                     />
                   </div>

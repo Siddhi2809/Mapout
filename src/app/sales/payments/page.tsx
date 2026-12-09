@@ -1144,7 +1144,6 @@ function SalesPaymentsContent() {
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Select Customer *</label>
                   <select
-                    required
                     value={formCustomerId}
                     onChange={(e) => handleCustomerSelectChange(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -1160,7 +1159,6 @@ function SalesPaymentsContent() {
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Select Invoice *</label>
                   <select
-                    required
                     value={formInvoiceId}
                     onChange={(e) => handleInvoiceSelectChange(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -1191,7 +1189,6 @@ function SalesPaymentsContent() {
                     <label className="block text-slate-700 font-bold mb-1">Payment Amount (₹) *</label>
                     <input
                       type="number"
-                      required
                       min="1"
                       value={formAmount}
                       onChange={(e) => setFormAmount(e.target.value)}
@@ -1202,7 +1199,6 @@ function SalesPaymentsContent() {
                     <label className="block text-slate-700 font-bold mb-1">Payment Date *</label>
                     <input
                       type="date"
-                      required
                       value={formPaymentDate}
                       onChange={(e) => setFormPaymentDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
@@ -1229,7 +1225,6 @@ function SalesPaymentsContent() {
                     <label className="block text-slate-700 font-bold mb-1">Reference Number *</label>
                     <input
                       type="text"
-                      required
                       value={formReferenceNumber}
                       onChange={(e) => setFormReferenceNumber(e.target.value)}
                       placeholder="e.g. UTR / NEFT Number"

@@ -361,7 +361,6 @@ export default function AdminTasksPage() {
                 </label>
                 <input
                   type="text"
-                  required
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
                   placeholder="e.g., Follow up with 10 pending leads"
@@ -393,7 +392,6 @@ export default function AdminTasksPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={assignedUser}
                     onChange={(e) => setAssignedUser(e.target.value)}
                     placeholder="Enter employee name"
@@ -423,7 +421,6 @@ export default function AdminTasksPage() {
                   </label>
                   <input
                     type="date"
-                    required
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"

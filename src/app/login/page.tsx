@@ -83,7 +83,6 @@ export default function LoginPage() {
               <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type="email"
-                required
                 placeholder="rajesh@crm.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -100,7 +99,6 @@ export default function LoginPage() {
               <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
                 type={showPassword ? 'text' : 'password'}
-                required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

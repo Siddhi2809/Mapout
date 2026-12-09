@@ -683,7 +683,6 @@ export default function AdminCustomersPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Customer / Company Name *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Apex Electronics Ltd"
                   value={newCustForm.name}
                   onChange={(e) => setNewCustForm({ ...newCustForm, name: e.target.value })}
@@ -696,7 +695,6 @@ export default function AdminCustomersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address *</label>
                   <input
                     type="email"
-                    required
                     placeholder="contact@company.com"
                     value={newCustForm.email}
                     onChange={(e) => setNewCustForm({ ...newCustForm, email: e.target.value })}

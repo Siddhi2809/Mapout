@@ -342,7 +342,6 @@ export default function AdminSuppliersPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Company / Vendor Name *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Bharat Copper & Alloy Ltd"
                   value={supplierForm.name}
                   onChange={(e) => setSupplierForm({ ...supplierForm, name: e.target.value })}
@@ -365,7 +364,6 @@ export default function AdminSuppliersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Phone *</label>
                   <input
                     type="text"
-                    required
                     placeholder="+91 98220 12345"
                     value={supplierForm.phone}
                     onChange={(e) => setSupplierForm({ ...supplierForm, phone: e.target.value })}
@@ -379,7 +377,6 @@ export default function AdminSuppliersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Email *</label>
                   <input
                     type="email"
-                    required
                     placeholder="sales@bharatcopper.in"
                     value={supplierForm.email}
                     onChange={(e) => setSupplierForm({ ...supplierForm, email: e.target.value })}

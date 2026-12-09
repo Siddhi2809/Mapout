@@ -262,7 +262,6 @@ export default function AdminSalesPaymentsPage() {
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Select Customer *</label>
                 <select
-                  required
                   value={paymentForm.customerId}
                   onChange={(e) => {
                     const c = customers.find((cust) => cust.id === e.target.value);
@@ -288,7 +287,6 @@ export default function AdminSalesPaymentsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Amount Received (₹) *</label>
                   <input
                     type="number"
-                    required
                     placeholder="e.g. 75000"
                     value={paymentForm.amount}
                     onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
@@ -324,7 +322,6 @@ export default function AdminSalesPaymentsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Transaction Ref / UTR *</label>
                   <input
                     type="text"
-                    required
                     placeholder="UTR-2026-987654"
                     value={paymentForm.referenceNumber}
                     onChange={(e) => setPaymentForm({ ...paymentForm, referenceNumber: e.target.value })}

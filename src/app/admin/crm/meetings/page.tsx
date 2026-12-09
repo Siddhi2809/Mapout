@@ -389,7 +389,6 @@ export default function AdminMeetingsPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Meeting Title *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Q4 Contract Negotiation / Product Demo"
                   value={formState.title}
                   onChange={(e) => setFormState({ ...formState, title: e.target.value })}
@@ -420,7 +419,6 @@ export default function AdminMeetingsPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Participant / Company *</label>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. Apex Electronics Ltd"
                     value={formState.participantName}
                     onChange={(e) => setFormState({ ...formState, participantName: e.target.value })}

@@ -900,7 +900,6 @@ export default function ProductsPage() {
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Product Name *</label>
                       <input
                         type="text"
-                        required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="e.g. MapOut24 OBD-II Y-Splitter Cable (Male to Dual Female 30cm)"
@@ -1150,7 +1149,6 @@ export default function ProductsPage() {
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Opening Stock *</label>
                       <input
                         type="number"
-                        required
                         value={formData.openingStock}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1163,7 +1161,6 @@ export default function ProductsPage() {
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Current Stock *</label>
                       <input
                         type="number"
-                        required
                         value={formData.currentStock}
                         onChange={(e) => setFormData({ ...formData, currentStock: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
@@ -1173,7 +1170,6 @@ export default function ProductsPage() {
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Minimum Stock Level *</label>
                       <input
                         type="number"
-                        required
                         value={formData.minStock}
                         onChange={(e) => setFormData({ ...formData, minStock: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
@@ -1183,7 +1179,6 @@ export default function ProductsPage() {
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Maximum Stock Limit *</label>
                       <input
                         type="number"
-                        required
                         value={formData.maxStock}
                         onChange={(e) => setFormData({ ...formData, maxStock: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"

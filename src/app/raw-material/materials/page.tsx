@@ -102,10 +102,10 @@ export default function RawMaterialsPage() {
     name: '',
     category: 'Connectors',
     unit: 'PCS',
-    currentStock: 0,
-    minStock: 100,
-    maxStock: 1000,
-    unitCost: 0,
+    currentStock: '' as any,
+    minStock: '' as any,
+    maxStock: '' as any,
+    unitCost: '' as any,
     supplierId: '',
     location: 'Rack A-01',
     description: '',
@@ -493,10 +493,10 @@ export default function RawMaterialsPage() {
       name: '',
       category: 'Connectors',
       unit: 'PCS',
-      currentStock: 0,
-      minStock: 100,
-      maxStock: 1000,
-      unitCost: 0,
+      currentStock: '' as any,
+      minStock: '' as any,
+      maxStock: '' as any,
+      unitCost: '' as any,
       supplierId: '',
       location: 'Rack A-01',
       description: '',
@@ -735,10 +735,10 @@ export default function RawMaterialsPage() {
                   name: '',
                   category: 'Connectors',
                   unit: 'PCS',
-                  currentStock: 100,
-                  minStock: 50,
-                  maxStock: 1000,
-                  unitCost: 25,
+                  currentStock: '' as any,
+                  minStock: '' as any,
+                  maxStock: '' as any,
+                  unitCost: '' as any,
                   supplierId: '',
                   location: 'Rack A-01',
                   description: '',
@@ -1037,7 +1037,6 @@ export default function RawMaterialsPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="e.g. 16-Pin Male Plug Connector"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -1297,7 +1296,6 @@ export default function RawMaterialsPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="e.g. PolyTech"
                       value={quickSupplierData.name}
                       onChange={(e) => setQuickSupplierData({ ...quickSupplierData, name: e.target.value })}
@@ -1310,7 +1308,6 @@ export default function RawMaterialsPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="e.g. PolyTech Industries Pvt Ltd"
                       value={quickSupplierData.companyName}
                       onChange={(e) => setQuickSupplierData({ ...quickSupplierData, companyName: e.target.value })}
@@ -1326,7 +1323,6 @@ export default function RawMaterialsPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="+91 98765 43210"
                       value={quickSupplierData.phone}
                       onChange={(e) => setQuickSupplierData({ ...quickSupplierData, phone: e.target.value })}

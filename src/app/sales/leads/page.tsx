@@ -2115,7 +2115,6 @@ export default function LeadsPage() {
                       <label className="block text-slate-700 font-bold mb-1">Lead Name *</label>
                       <input
                         type="text"
-                        required
                         value={formLeadName}
                         onChange={(e) => setFormLeadName(e.target.value)}
                         placeholder="Lead / Prospect Name"
@@ -2416,7 +2415,6 @@ export default function LeadsPage() {
                     <label className="block text-slate-700 font-bold mb-1">Follow-up Date *</label>
                     <input
                       type="date"
-                      required
                       value={followUpDate}
                       onChange={(e) => setFollowUpDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600"
@@ -2426,7 +2424,6 @@ export default function LeadsPage() {
                     <label className="block text-slate-700 font-bold mb-1">Time *</label>
                     <input
                       type="text"
-                      required
                       value={followUpTime}
                       onChange={(e) => setFollowUpTime(e.target.value)}
                       placeholder="11:00 AM"
@@ -2439,7 +2436,6 @@ export default function LeadsPage() {
                   <label className="block text-slate-700 font-bold mb-1">Call Purpose *</label>
                   <input
                     type="text"
-                    required
                     value={followUpPurpose}
                     onChange={(e) => setFollowUpPurpose(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600"
@@ -2627,7 +2623,6 @@ export default function LeadsPage() {
                   </div>
                   <input
                     type="date"
-                    required
                     value={quickContactDate}
                     onChange={(e) => setQuickContactDate(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
@@ -2649,7 +2644,6 @@ export default function LeadsPage() {
                   </div>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. 11:30 AM or 15:45"
                     value={quickContactTime}
                     onChange={(e) => setQuickContactTime(e.target.value)}

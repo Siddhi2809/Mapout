@@ -433,7 +433,6 @@ export default function ProductTeamTasksPage() {
                   </label>
                   <input
                     type="date"
-                    required
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"

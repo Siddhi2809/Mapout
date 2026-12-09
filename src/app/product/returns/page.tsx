@@ -305,7 +305,6 @@ export default function ReturnsPage() {
                     <label className="block text-slate-700 mb-1 font-semibold">Customer Company Name *</label>
                     <input
                       type="text"
-                      required
                       value={formCustomerName}
                       onChange={(e) => setFormCustomerName(e.target.value)}
                       placeholder="e.g. Vikram Logistics Pvt Ltd"
@@ -316,7 +315,6 @@ export default function ReturnsPage() {
                     <label className="block text-slate-700 mb-1 font-semibold">Sales Invoice Reference *</label>
                     <input
                       type="text"
-                      required
                       value={formInvoice}
                       onChange={(e) => setFormInvoice(e.target.value)}
                       placeholder="e.g. INV-2026-089"
@@ -346,7 +344,6 @@ export default function ReturnsPage() {
                     <input
                       type="number"
                       min="1"
-                      required
                       value={formQuantity}
                       onChange={(e) => setFormQuantity(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
@@ -357,7 +354,6 @@ export default function ReturnsPage() {
                     <input
                       type="number"
                       min="1"
-                      required
                       value={formReturnedQuantity}
                       onChange={(e) => setFormReturnedQuantity(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-rose-700 focus:outline-none focus:border-blue-500 focus:bg-white"
@@ -394,7 +390,6 @@ export default function ReturnsPage() {
                   <label className="block text-slate-700 mb-1 font-semibold">Customer Stated Return Reason *</label>
                   <textarea
                     rows={2}
-                    required
                     value={formReason}
                     onChange={(e) => setFormReason(e.target.value)}
                     placeholder="Details stated by client..."
@@ -511,7 +506,6 @@ export default function ReturnsPage() {
                     <input
                       type="number"
                       min="1"
-                      required
                       value={inspectReturnedQty}
                       onChange={(e) => setInspectReturnedQty(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-rose-700 focus:outline-none focus:border-blue-500 focus:bg-white"

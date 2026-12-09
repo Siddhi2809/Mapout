@@ -360,7 +360,6 @@ function PaymentsContent() {
                   </label>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. NEFT-UTIB0009823 or UPI/6290184421/HDFC"
                     value={referenceNumber}
                     onChange={(e) => setReferenceNumber(e.target.value)}

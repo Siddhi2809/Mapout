@@ -2330,7 +2330,7 @@ function QuotationsPageContent() {
                       const selCust = customers.find((c) => c.id === formCustomerId);
                       const isMaharashtra =
                         (selCust?.state || '').toLowerCase().includes('maharashtra') ||
-                        (formBillingAddress || '').toLowerCase().includes('maharashtra');
+                        (selCust?.address || '').toLowerCase().includes('maharashtra');
                       if (isMaharashtra) {
                         const halfTax = formCalculations.taxAmount / 2;
                         return (
@@ -2348,7 +2348,7 @@ function QuotationsPageContent() {
                       }
                       return (
                         <div className="flex justify-between text-slate-600">
-                          <span>IGST &amp; CGST:</span>
+                          <span>IGST (18%):</span>
                           <span className="font-semibold">+₹{formCalculations.taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                         </div>
                       );
@@ -2951,7 +2951,6 @@ function QuotationsPageContent() {
                       value={fuDate}
                       onChange={(e) => setFuDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-600"
-                      required
                     />
                   </div>
                   <div>
@@ -2962,7 +2961,6 @@ function QuotationsPageContent() {
                       value={fuTime}
                       onChange={(e) => setFuTime(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-600"
-                      required
                     />
                   </div>
                 </div>
@@ -2989,7 +2987,6 @@ function QuotationsPageContent() {
                       value={fuSalesperson}
                       onChange={(e) => setFuSalesperson(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-600"
-                      required
                     />
                   </div>
                 </div>
@@ -3002,7 +2999,6 @@ function QuotationsPageContent() {
                     value={fuNotes}
                     onChange={(e) => setFuNotes(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-blue-600 resize-none"
-                    required
                   />
                 </div>
 

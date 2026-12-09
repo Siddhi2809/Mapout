@@ -895,7 +895,6 @@ export default function CustomersPage() {
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Customer Contact Name *</label>
                         <input
                           type="text"
-                          required
                           value={formName}
                           onChange={(e) => setFormName(e.target.value)}
                           placeholder="Primary Contact Full Name"
@@ -906,7 +905,6 @@ export default function CustomersPage() {
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Company Name *</label>
                         <input
                           type="text"
-                          required
                           value={formCompanyName}
                           onChange={(e) => setFormCompanyName(e.target.value)}
                           placeholder="Registered Business Name"
@@ -943,7 +941,6 @@ export default function CustomersPage() {
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Mobile Number *</label>
                         <input
                           type="text"
-                          required
                           value={formMobile}
                           onChange={(e) => setFormMobile(e.target.value)}
                           placeholder="+91 98765 43210"
@@ -1027,7 +1024,6 @@ export default function CustomersPage() {
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Billing Address *</label>
                         <textarea
                           rows={2}
-                          required
                           value={formAddress}
                           onChange={(e) => setFormAddress(e.target.value)}
                           placeholder="Building / Plot No, Street, Industrial Estate"
@@ -1051,7 +1047,6 @@ export default function CustomersPage() {
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">City *</label>
                         <input
                           type="text"
-                          required
                           value={formCity}
                           onChange={(e) => setFormCity(e.target.value)}
                           placeholder="e.g. Pune"
@@ -1062,7 +1057,6 @@ export default function CustomersPage() {
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">State *</label>
                         <input
                           type="text"
-                          required
                           value={formState}
                           onChange={(e) => setFormState(e.target.value)}
                           placeholder="e.g. Maharashtra"

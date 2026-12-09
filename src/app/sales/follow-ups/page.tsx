@@ -1126,7 +1126,6 @@ export default function FollowUpsPage() {
                     value={formEntityId}
                     onChange={(e) => setFormEntityId(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-600"
-                    required
                   >
                     {formEntityType === 'Customer'
                       ? customers.map((c) => (
@@ -1169,7 +1168,6 @@ export default function FollowUpsPage() {
                       value={formFollowUpDate}
                       onChange={(e) => setFormFollowUpDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
-                      required
                     />
                   </div>
                   <div>
@@ -1206,7 +1204,6 @@ export default function FollowUpsPage() {
                       value={formSalesperson}
                       onChange={(e) => setFormSalesperson(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
-                      required
                     />
                   </div>
                 </div>
@@ -1219,7 +1216,6 @@ export default function FollowUpsPage() {
                     value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-blue-600 resize-none"
-                    required
                   />
                 </div>
 
@@ -1336,7 +1332,6 @@ export default function FollowUpsPage() {
                     value={responseNotes}
                     onChange={(e) => setResponseNotes(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-purple-600 resize-none"
-                    required
                   />
                 </div>
 

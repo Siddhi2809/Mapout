@@ -61,13 +61,9 @@ export default function PurchasePage() {
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [selectedSupplierId, setSelectedSupplierId] = useState(suppliers[0]?.id || '');
   const [orderDate, setOrderDate] = useState(today);
-  const [expectedDate, setExpectedDate] = useState(
-    new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-  );
-  const [paymentDueDate, setPaymentDueDate] = useState(
-    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-  );
-  const [freight, setFreight] = useState<number>(0);
+  const [expectedDate, setExpectedDate] = useState('');
+  const [paymentDueDate, setPaymentDueDate] = useState('');
+  const [freight, setFreight] = useState<number>('' as any);
   const [notes, setNotes] = useState('');
 
   // PO Line Items
@@ -81,10 +77,10 @@ export default function PurchasePage() {
     }[]
   >([
     {
-      rawMaterialId: rawMaterials[0]?.id || '',
-      quantity: 100,
-      unitCost: rawMaterials[0]?.unitCost || 0,
-      discountPercent: 0,
+      rawMaterialId: '',
+      quantity: '' as any,
+      unitCost: '' as any,
+      discountPercent: '' as any,
       gstPercent: 18,
     },
   ]);
@@ -207,10 +203,10 @@ export default function PurchasePage() {
     setItems([
       ...items,
       {
-        rawMaterialId: firstRM?.id || '',
-        quantity: 100,
-        unitCost: firstRM?.unitCost || 0,
-        discountPercent: 0,
+        rawMaterialId: '',
+        quantity: '' as any,
+        unitCost: '' as any,
+        discountPercent: '' as any,
         gstPercent: 18,
       },
     ]);

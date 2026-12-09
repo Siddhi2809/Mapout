@@ -385,7 +385,6 @@ export default function AdminUsersPage() {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Full Name *</label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Anand Sharma"
                   value={formState.name}
                   onChange={(e) => setFormState({ ...formState, name: e.target.value })}
@@ -398,7 +397,6 @@ export default function AdminUsersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address *</label>
                   <input
                     type="email"
-                    required
                     placeholder="user@crm.com"
                     value={formState.email}
                     onChange={(e) => setFormState({ ...formState, email: e.target.value })}
@@ -409,7 +407,6 @@ export default function AdminUsersPage() {
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Password *</label>
                   <input
                     type="text"
-                    required
                     placeholder="••••••••"
                     value={formState.password}
                     onChange={(e) => setFormState({ ...formState, password: e.target.value })}
