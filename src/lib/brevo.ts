@@ -1,3 +1,5 @@
+import nodemailer from 'nodemailer';
+
 export interface SendBrevoEmailParams {
   toEmail: string;
   toName?: string;
@@ -19,9 +21,67 @@ export interface SendBrevoEmailParams {
  * to avoid heavy bundling overhead and ensure instant execution.
  */
 export async function sendEmailViaBrevo(params: SendBrevoEmailParams): Promise<{ success: boolean; message: string; messageId?: string; simulated?: boolean }> {
+  const smtpHost = process.env.BREVO_SMTP_HOST || 'smtp-relay.brevo.com';
+  const smtpPort = Number(process.env.BREVO_SMTP_PORT || 587);
+  const smtpLogin = process.env.BREVO_SMTP_LOGIN;
+  const smtpKey = process.env.BREVO_SMTP_KEY;
+  const brevoSenderEmail = process.env.BREVO_SENDER_EMAIL || smtpLogin || 'sales@crm.com';
+  const brevoSenderName = process.env.BREVO_SENDER_NAME || 'MapOut 24';
+
+  if (smtpLogin && smtpKey) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpLogin,
+          pass: smtpKey,
+        },
+      });
+
+      const attachments: Array<{ filename: string; content: Buffer | string; encoding?: string }> = [
+        {
+          filename: params.attachmentName,
+          content: params.attachmentBuffer,
+        },
+      ];
+
+      if (params.extraAttachments && Array.isArray(params.extraAttachments)) {
+        params.extraAttachments.forEach((att) => {
+          if (att.name && att.content) {
+            attachments.push({
+              filename: att.name,
+              content: Buffer.from(att.content, 'base64'),
+            });
+          }
+        });
+      }
+
+      const info = await transporter.sendMail({
+        from: `"${brevoSenderName}" <${brevoSenderEmail}>`,
+        to: params.toName ? `"${params.toName}" <${params.toEmail}>` : params.toEmail,
+        subject: params.subject,
+        html: params.htmlContent,
+        text: params.textContent,
+        attachments,
+      });
+
+      return {
+        success: true,
+        message: 'Email sent via Brevo SMTP.',
+        messageId: info.messageId,
+      };
+    } catch (err: any) {
+      console.error('Brevo SMTP send error:', err);
+      return {
+        success: false,
+        message: err.message || 'Failed to send email via Brevo SMTP.',
+      };
+    }
+  }
+
   const brevoApiKey = process.env.BREVO_API_KEY;
-  const brevoSenderEmail = process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || 'sales@crm.com';
-  const brevoSenderName = process.env.BREVO_SENDER_NAME || 'Sunyash Multi Trading Pvt Ltd';
 
   // Option 1: Official Brevo REST API (direct HTTPS fetch without heavy SDK bundling)
   if (brevoApiKey) {
