@@ -1031,7 +1031,16 @@ export default function CustomersPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Shipping Address (If Different)</label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-slate-700 text-[11px] font-semibold">Shipping Address (If Different)</label>
+                          <button
+                            type="button"
+                            onClick={() => setFormShippingAddress(formAddress)}
+                            className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                          >
+                            Same as Billing Address
+                          </button>
+                        </div>
                         <textarea
                           rows={2}
                           value={formShippingAddress}

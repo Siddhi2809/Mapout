@@ -286,27 +286,27 @@ export default function AdminUsersPage() {
 
                   <td className="px-4 py-4">
                     <div className="flex flex-wrap gap-1 max-w-xs">
-                      {u.permissions.crm && (
+                      {u.permissions?.crm && (
                         <span className="text-[9px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded">
                           CRM
                         </span>
                       )}
-                      {u.permissions.sales && (
+                      {u.permissions?.sales && (
                         <span className="text-[9px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded">
                           Sales
                         </span>
                       )}
-                      {u.permissions.products && (
+                      {u.permissions?.products && (
                         <span className="text-[9px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded">
                           Products
                         </span>
                       )}
-                      {u.permissions.rawMaterials && (
+                      {u.permissions?.rawMaterials && (
                         <span className="text-[9px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded">
                           Materials
                         </span>
                       )}
-                      {u.permissions.adminSettings && (
+                      {u.permissions?.adminSettings && (
                         <span className="text-[9px] font-black bg-blue-100 text-blue-700 px-1.5 py-0.2 rounded">
                           Full Admin
                         </span>
@@ -463,7 +463,7 @@ export default function AdminUsersPage() {
                   <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={formState.permissions.crm}
+                      checked={formState.permissions?.crm}
                       onChange={(e) =>
                         setFormState({
                           ...formState,
@@ -478,7 +478,7 @@ export default function AdminUsersPage() {
                   <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={formState.permissions.sales}
+                      checked={formState.permissions?.sales}
                       onChange={(e) =>
                         setFormState({
                           ...formState,
@@ -493,7 +493,7 @@ export default function AdminUsersPage() {
                   <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={formState.permissions.products}
+                      checked={formState.permissions?.products}
                       onChange={(e) =>
                         setFormState({
                           ...formState,
@@ -508,7 +508,7 @@ export default function AdminUsersPage() {
                   <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={formState.permissions.rawMaterials}
+                      checked={formState.permissions?.rawMaterials}
                       onChange={(e) =>
                         setFormState({
                           ...formState,
@@ -523,7 +523,7 @@ export default function AdminUsersPage() {
                   <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={formState.permissions.inventory}
+                      checked={formState.permissions?.inventory}
                       onChange={(e) =>
                         setFormState({
                           ...formState,
@@ -538,7 +538,7 @@ export default function AdminUsersPage() {
                   <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
                     <input
                       type="checkbox"
-                      checked={formState.permissions.reports}
+                      checked={formState.permissions?.reports}
                       onChange={(e) =>
                         setFormState({
                           ...formState,
