@@ -139,7 +139,9 @@ export default function SalesDashboard() {
     const hasInvoice = todayInvoices.some(
       (inv) =>
         (inv.salesOrderId && inv.salesOrderId === s.id) ||
-        (inv.salesOrderNumber && s.orderNumber && inv.salesOrderNumber === s.orderNumber && inv.salesOrderNumber !== 'N/A')
+        (inv.salesOrderNumber && s.orderNumber && inv.salesOrderNumber === s.orderNumber && inv.salesOrderNumber !== 'N/A') ||
+        (s.invoiceNumber && inv.invoiceNumber && s.invoiceNumber === inv.invoiceNumber) ||
+        (s.quotationNumber && inv.salesOrderNumber && s.quotationNumber === inv.salesOrderNumber)
     );
     return !hasInvoice;
   });
@@ -163,7 +165,9 @@ export default function SalesDashboard() {
     const hasInvoice = monthlyInvoices.some(
       (inv) =>
         (inv.salesOrderId && inv.salesOrderId === s.id) ||
-        (inv.salesOrderNumber && s.orderNumber && inv.salesOrderNumber === s.orderNumber && inv.salesOrderNumber !== 'N/A')
+        (inv.salesOrderNumber && s.orderNumber && inv.salesOrderNumber === s.orderNumber && inv.salesOrderNumber !== 'N/A') ||
+        (s.invoiceNumber && inv.invoiceNumber && s.invoiceNumber === inv.invoiceNumber) ||
+        (s.quotationNumber && inv.salesOrderNumber && s.quotationNumber === inv.salesOrderNumber)
     );
     return !hasInvoice;
   });
