@@ -6332,6 +6332,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const adjustedVal = (stockAdjustments || [])
         .filter(
           (a: any) =>
+            !a.persistedInOpening &&
             a.stockType !== 'Raw Material' &&
             (a.productId === p.id || a.sku === p.sku || a.stockCode === p.sku || a.stockCode === p.productCode) &&
             ['APPROVED', 'COMPLETED'].includes((a.status || '').toUpperCase())
@@ -6449,7 +6450,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         previousStock: prevQty,
         newStock: qty,
         adjustedBy: user,
-      };
+        persistedInOpening: true,
+      } as StockAdjustment;
       setStockAdjustments((prev) => [newAdj, ...prev]);
 
       // 4. Log Raw Material Stock Transaction
@@ -6479,9 +6481,9 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const prevQty = enrichedProd ? enrichedProd.currentStock : prod.currentStock;
       const rawPrevQty = enrichedProd ? enrichedProd._rawStock : prevQty;
       const diff = qty - prevQty;
-      // If raw stock before clamping was negative, bump openingStock by the deficit so the new adjustment lands exactly on qty
+      // Persist the delta into openingStock so every login, device, and page (/product/products, /product/finished-goods, /stock) sees the updated stock
       const deficitFix = rawPrevQty < 0 ? -rawPrevQty : 0;
-      const updatedOpeningStock = deficitFix > 0 ? (prod.openingStock ?? prod.currentStock ?? 0) + deficitFix : undefined;
+      const updatedOpeningStock = Math.max(0, (prod.openingStock ?? prod.currentStock ?? 0) + diff + deficitFix);
 
       // 1. Single source of truth update in state for both products and finishedGoods
       setProducts((prev) =>
@@ -6490,7 +6492,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? {
                 ...p,
                 currentStock: qty,
-                ...(updatedOpeningStock !== undefined ? { openingStock: updatedOpeningStock } : {}),
+                openingStock: updatedOpeningStock,
               }
             : p
         )
@@ -6512,7 +6514,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sku: prod.sku,
           productCode: prod.productCode,
           currentStock: qty,
-          ...(updatedOpeningStock !== undefined ? { openingStock: updatedOpeningStock } : {}),
+          openingStock: updatedOpeningStock,
         }),
       }).catch((err) => console.warn('Failed to sync updated Product stock to DB:', err));
 
@@ -6539,7 +6541,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         previousStock: prevQty,
         newStock: qty,
         adjustedBy: user,
-      };
+        persistedInOpening: true,
+      } as StockAdjustment;
       setStockAdjustments((prev) => [newAdj, ...prev]);
 
       // 4. Log Finished Goods Stock Transaction
