@@ -173,9 +173,16 @@ export default function ProductTeamTasksPage() {
     const metaMatch = (t.notes || '').match(/\[PROD:[^\]]+\]/);
     const metaPrefix = metaMatch ? metaMatch[0] + ' ' : '';
     const existingClean = (t.notes || '').replace(/\[PROD:[^\]]+\]\s*/g, '').trim();
+    const stamp = new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
     const updatedClean = existingClean
-      ? `${existingClean} | PM: ${replyText.trim()}`
-      : `PM: ${replyText.trim()}`;
+      ? `${existingClean} | PM (${stamp}): ${replyText.trim()}`
+      : `PM (${stamp}): ${replyText.trim()}`;
     const finalNotes = `${metaPrefix}${updatedClean}`.trim();
 
     try {
@@ -322,7 +329,9 @@ export default function ProductTeamTasksPage() {
                         <td className="px-4 py-3">
                           <div className="font-medium text-slate-900">{t.task}</div>
                           {cleanNotes && (
-                            <div className="text-xs text-slate-500 mt-0.5">{cleanNotes}</div>
+                            <div className="text-xs font-medium text-slate-900 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 mt-1.5">
+                              {cleanNotes}
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -397,9 +406,9 @@ export default function ProductTeamTasksPage() {
                               </button>
                             </div>
                           )}
-                          {t.status === 'Completed' && t.updatedAt && (
-                            <div className="text-[11px] text-emerald-700">
-                              {new Date(t.updatedAt).toLocaleString('en-IN', {
+                          {t.updatedAt && (
+                            <div className="text-[11px] font-medium text-slate-700">
+                              Updated: {new Date(t.updatedAt).toLocaleString('en-IN', {
                                 day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',
