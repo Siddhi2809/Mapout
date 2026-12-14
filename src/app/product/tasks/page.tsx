@@ -44,7 +44,7 @@ function parseTaskMeta(notes?: string) {
 }
 
 export default function ProductTeamTasksPage() {
-  const { products, refreshProductsFromDB } = useERP();
+  const { products, boms, rawMaterials, refreshProductsFromDB, refreshRawMaterialsFromDB } = useERP();
   const [tasks, setTasks] = useState<TeamTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -221,6 +221,35 @@ export default function ProductTeamTasksPage() {
         return;
       }
 
+      // Deduct required raw materials for the produced quantity (from active BOM or product rawMaterialQuantities)
+      const activeBom =
+        boms.find((b) => b.productId === meta.productId && b.status === 'Active') ||
+        boms.find((b) => b.productId === meta.productId);
+      const prod = products.find((p) => p.id === meta.productId);
+      const rmList =
+        activeBom?.items?.map((i) => ({
+          rawMaterialId: i.rawMaterialId,
+          qtyPerUnit: Number(i.quantity) || 0,
+        })) ||
+        prod?.rawMaterialQuantities?.map((i) => ({
+          rawMaterialId: i.rawMaterialId,
+          qtyPerUnit: Number(i.quantityUsed) || 0,
+        })) ||
+        [];
+
+      for (const reqItem of rmList) {
+        const totalToDeduct = reqItem.qtyPerUnit * meta.quantity;
+        if (totalToDeduct <= 0) continue;
+        const rm = rawMaterials.find((r) => r.id === reqItem.rawMaterialId);
+        if (!rm) continue;
+        const nextStock = Math.max(0, (rm.currentStock || 0) - totalToDeduct);
+        await fetch('/api/raw-materials', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: rm.id, currentStock: nextStock }),
+        });
+      }
+
       const updatedNotes = (t.notes || '').replace('|TESTED:false]', '|TESTED:true]');
       await fetch('/api/tasks', {
         method: 'PUT',
@@ -229,10 +258,11 @@ export default function ProductTeamTasksPage() {
       });
 
       await refreshProductsFromDB?.();
+      await refreshRawMaterialsFromDB?.();
       await fetchTasks();
       setFeedback({
         type: 'success',
-        msg: `Tested & Approved! Added ${meta.quantity} units to Products & Finished Goods stock.`,
+        msg: `Tested & Approved! Added ${meta.quantity} units to stock and deducted required raw materials.`,
       });
     } catch (err: any) {
       setFeedback({ type: 'error', msg: err.message || 'Approval failed.' });
