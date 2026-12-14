@@ -6290,6 +6290,66 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true };
   };
 
+  // Dynamically calculate live current stock across all products based on opening, production, sales, returns, and adjustments
+  const enrichedProducts = useMemo(() => {
+    return products.map((p) => {
+      const opening = p.openingStock ?? p.currentStock ?? 0;
+
+      const producedCount = (productionOrders || [])
+        .filter(
+          (po: any) =>
+            (po.productId === p.id || po.finishedGoodId === p.id || po.sku === p.sku || po.productName === p.name || po.finishedGoodName === p.name) &&
+            ((po.status || '').toUpperCase() === 'COMPLETED')
+        )
+        .reduce((acc: number, po: any) => acc + (po.producedQuantity || po.quantityToProduce || po.plannedQuantity || 0), 0);
+
+      const soldCount = (salesOrders || [])
+        .filter((so: any) => (so.orderStatus || '').toUpperCase() !== 'CANCELLED' && (so.orderStatus || '').toUpperCase() !== 'DRAFT')
+        .flatMap((so: any) => so.items || [])
+        .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name || i.finishedGoodName === p.name)
+        .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
+
+      const returnedCount = (productReturns || [])
+        .filter(
+          (r: any) => (r.productId === p.id || r.sku === p.sku || r.productName === p.name) &&
+          ['REPLACED', 'REPAIRED', 'ACCEPTED', 'APPROVED'].includes((r.status || '').toUpperCase())
+        )
+        .reduce((acc: number, r: any) => acc + (r.quantity || 0), 0) +
+        (salesReturns || [])
+        .filter(
+          (sr: any) => (sr.productId === p.id || sr.sku === p.sku || sr.productName === p.name) &&
+          ['APPROVED', 'ACCEPTED', 'COMPLETED'].includes((sr.status || '').toUpperCase())
+        )
+        .reduce((acc: number, sr: any) => acc + (sr.returnQuantity || sr.quantity || 0), 0);
+
+      const damagedCount = (productReturns || [])
+        .filter(
+          (r: any) => (r.productId === p.id || r.sku === p.sku || r.productName === p.name) &&
+          ['DAMAGED', 'SCRAPPED'].includes((r.status || '').toUpperCase())
+        )
+        .reduce((acc: number, r: any) => acc + (r.quantity || 0), 0);
+
+      const adjustedVal = (stockAdjustments || [])
+        .filter(
+          (a: any) =>
+            a.stockType !== 'Raw Material' &&
+            (a.productId === p.id || a.sku === p.sku || a.stockCode === p.sku || a.stockCode === p.productCode) &&
+            ['APPROVED', 'COMPLETED'].includes((a.status || '').toUpperCase())
+        )
+        .reduce((acc: number, a: any) => acc + (a.difference || 0), 0);
+
+      const rawStock = opening + producedCount + returnedCount - soldCount - damagedCount + adjustedVal;
+      const calculatedStock = Math.max(0, rawStock);
+
+      return {
+        ...p,
+        openingStock: opening,
+        currentStock: calculatedStock,
+        _rawStock: rawStock,
+      };
+    });
+  }, [products, productionOrders, salesOrders, productReturns, salesReturns, stockAdjustments]);
+
   // --- CENTRALIZED STOCK UPDATE (SINGLE SOURCE OF TRUTH) ---
   const updateStockQuantity = (params: {
     itemId: string;
@@ -6415,12 +6475,25 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!prod) {
         return { success: false, message: 'Finished product not found.' };
       }
-      const prevQty = prod.currentStock;
+      const enrichedProd = enrichedProducts.find((p) => p.id === prod.id || p.sku === prod.sku);
+      const prevQty = enrichedProd ? enrichedProd.currentStock : prod.currentStock;
+      const rawPrevQty = enrichedProd ? enrichedProd._rawStock : prevQty;
       const diff = qty - prevQty;
+      // If raw stock before clamping was negative, bump openingStock by the deficit so the new adjustment lands exactly on qty
+      const deficitFix = rawPrevQty < 0 ? -rawPrevQty : 0;
+      const updatedOpeningStock = deficitFix > 0 ? (prod.openingStock ?? prod.currentStock ?? 0) + deficitFix : undefined;
 
       // 1. Single source of truth update in state for both products and finishedGoods
       setProducts((prev) =>
-        prev.map((p) => (p.id === prod.id || p.sku === prod.sku ? { ...p, currentStock: qty } : p))
+        prev.map((p) =>
+          p.id === prod.id || p.sku === prod.sku
+            ? {
+                ...p,
+                currentStock: qty,
+                ...(updatedOpeningStock !== undefined ? { openingStock: updatedOpeningStock } : {}),
+              }
+            : p
+        )
       );
       setFinishedGoods((prev) =>
         prev.map((fg) =>
@@ -6439,6 +6512,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sku: prod.sku,
           productCode: prod.productCode,
           currentStock: qty,
+          ...(updatedOpeningStock !== undefined ? { openingStock: updatedOpeningStock } : {}),
         }),
       }).catch((err) => console.warn('Failed to sync updated Product stock to DB:', err));
 
@@ -6487,65 +6561,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: true, message: `Successfully updated ${prod.name} stock to ${qty} PCS.` };
     }
   };
-
-
-  // Dynamically calculate live current stock across all products based on opening, production, sales, returns, and adjustments
-  const enrichedProducts = useMemo(() => {
-    return products.map((p) => {
-      const opening = p.openingStock ?? p.currentStock ?? 0;
-
-      const producedCount = (productionOrders || [])
-        .filter(
-          (po: any) =>
-            (po.productId === p.id || po.finishedGoodId === p.id || po.sku === p.sku || po.productName === p.name || po.finishedGoodName === p.name) &&
-            ((po.status || '').toUpperCase() === 'COMPLETED')
-        )
-        .reduce((acc: number, po: any) => acc + (po.producedQuantity || po.quantityToProduce || po.plannedQuantity || 0), 0);
-
-      const soldCount = (salesOrders || [])
-        .filter((so: any) => (so.orderStatus || '').toUpperCase() !== 'CANCELLED' && (so.orderStatus || '').toUpperCase() !== 'DRAFT')
-        .flatMap((so: any) => so.items || [])
-        .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name || i.finishedGoodName === p.name)
-        .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
-
-      const returnedCount = (productReturns || [])
-        .filter(
-          (r: any) => (r.productId === p.id || r.sku === p.sku || r.productName === p.name) &&
-          ['REPLACED', 'REPAIRED', 'ACCEPTED', 'APPROVED'].includes((r.status || '').toUpperCase())
-        )
-        .reduce((acc: number, r: any) => acc + (r.quantity || 0), 0) +
-        (salesReturns || [])
-        .filter(
-          (sr: any) => (sr.productId === p.id || sr.sku === p.sku || sr.productName === p.name) &&
-          ['APPROVED', 'ACCEPTED', 'COMPLETED'].includes((sr.status || '').toUpperCase())
-        )
-        .reduce((acc: number, sr: any) => acc + (sr.returnQuantity || sr.quantity || 0), 0);
-
-      const damagedCount = (productReturns || [])
-        .filter(
-          (r: any) => (r.productId === p.id || r.sku === p.sku || r.productName === p.name) &&
-          ['DAMAGED', 'SCRAPPED'].includes((r.status || '').toUpperCase())
-        )
-        .reduce((acc: number, r: any) => acc + (r.quantity || 0), 0);
-
-      const adjustedVal = (stockAdjustments || [])
-        .filter(
-          (a: any) =>
-            a.stockType !== 'Raw Material' &&
-            (a.productId === p.id || a.sku === p.sku || a.stockCode === p.sku || a.stockCode === p.productCode) &&
-            ['APPROVED', 'COMPLETED'].includes((a.status || '').toUpperCase())
-        )
-        .reduce((acc: number, a: any) => acc + (a.difference || 0), 0);
-
-      const calculatedStock = Math.max(0, opening + producedCount + returnedCount - soldCount - damagedCount + adjustedVal);
-
-      return {
-        ...p,
-        openingStock: opening,
-        currentStock: calculatedStock,
-      };
-    });
-  }, [products, productionOrders, salesOrders, productReturns, salesReturns, stockAdjustments]);
 
   return (
     <ERPContext.Provider
