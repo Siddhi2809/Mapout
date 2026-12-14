@@ -59,6 +59,8 @@ export default function ProductTeamTasksPage() {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
   const fetchTasks = async () => {
@@ -143,6 +145,53 @@ export default function ProductTeamTasksPage() {
       setFeedback({ type: 'error', msg: err.message || 'Network error.' });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (id: string, newStatus: string) => {
+    try {
+      const res = await fetch('/api/tasks', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === id ? { ...t, status: newStatus, updatedAt: new Date().toISOString() } : t
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Failed to update task status:', err);
+    }
+  };
+
+  const handleSaveReply = async (t: TeamTask) => {
+    if (!replyText.trim()) return;
+    const metaMatch = (t.notes || '').match(/\[PROD:[^\]]+\]/);
+    const metaPrefix = metaMatch ? metaMatch[0] + ' ' : '';
+    const existingClean = (t.notes || '').replace(/\[PROD:[^\]]+\]\s*/g, '').trim();
+    const updatedClean = existingClean
+      ? `${existingClean} | PM: ${replyText.trim()}`
+      : `PM: ${replyText.trim()}`;
+    const finalNotes = `${metaPrefix}${updatedClean}`.trim();
+
+    try {
+      const res = await fetch('/api/tasks', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: t.id, notes: finalNotes }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTasks((prev) => prev.map((x) => (x.id === t.id ? { ...x, notes: finalNotes } : x)));
+        setReplyingId(null);
+        setReplyText('');
+      }
+    } catch (err) {
+      console.error('Failed to save reply:', err);
     }
   };
 
@@ -291,17 +340,25 @@ export default function ProductTeamTasksPage() {
                         </td>
                         <td className="px-4 py-3 space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span
-                              className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                                t.status === 'Completed'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : t.status === 'In Progress'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}
+                            <select
+                              value={t.status}
+                              onChange={(e) => handleStatusChange(t.id, e.target.value)}
+                              className="px-2 py-1 text-xs font-semibold border border-slate-200 rounded-lg bg-white"
                             >
-                              {t.status}
-                            </span>
+                              <option value="Pending">Pending</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Completed">Completed</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyingId(replyingId === t.id ? null : t.id);
+                                setReplyText('');
+                              }}
+                              className="px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100"
+                            >
+                              Reply
+                            </button>
                             {t.status === 'Completed' && meta && !meta.tested && (
                               <button
                                 type="button"
@@ -322,6 +379,24 @@ export default function ProductTeamTasksPage() {
                               </span>
                             )}
                           </div>
+                          {replyingId === t.id && (
+                            <div className="flex items-center gap-1.5 pt-1">
+                              <input
+                                type="text"
+                                value={replyText}
+                                onChange={(e) => setReplyText(e.target.value)}
+                                placeholder="Write update or reply..."
+                                className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg flex-1"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSaveReply(t)}
+                                className="px-2.5 py-1 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                              >
+                                Send
+                              </button>
+                            </div>
+                          )}
                           {t.status === 'Completed' && t.updatedAt && (
                             <div className="text-[11px] text-emerald-700">
                               {new Date(t.updatedAt).toLocaleString('en-IN', {

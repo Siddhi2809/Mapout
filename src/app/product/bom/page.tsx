@@ -80,18 +80,17 @@ export default function BOMPage() {
   const handleOpenCreateModal = () => {
     refreshProductsFromDB();
     refreshRawMaterialsFromDB();
-    const defaultProd = products[0];
-    setFormProductId(defaultProd ? defaultProd.id : '');
-    setFormVersion(1);
+    setFormProductId('');
+    setFormVersion('' as any);
     setFormStatus('Active');
     setBomItems([
       {
-        rawMaterialId: rawMaterials[0]?.id || '',
-        rawMaterialName: rawMaterials[0]?.name || '',
-        sku: rawMaterials[0]?.sku || '',
-        unit: rawMaterials[0]?.unit || 'PCS',
-        quantity: 1,
-        wastagePercent: 2,
+        rawMaterialId: '',
+        rawMaterialName: '',
+        sku: '',
+        unit: 'PCS',
+        quantity: 0,
+        wastagePercent: '' as any,
         notes: '',
       },
     ]);
@@ -140,12 +139,12 @@ export default function BOMPage() {
     setBomItems([
       ...bomItems,
       {
-        rawMaterialId: firstRM?.id || '',
-        rawMaterialName: firstRM?.name || '',
-        sku: firstRM?.sku || '',
-        unit: firstRM?.unit || 'PCS',
-        quantity: 1,
-        wastagePercent: 0,
+        rawMaterialId: '',
+        rawMaterialName: '',
+        sku: '',
+        unit: 'PCS',
+        quantity: 0,
+        wastagePercent: '' as any,
         notes: '',
       },
     ]);
@@ -552,57 +551,6 @@ export default function BOMPage() {
                         </div>
                       </div>
                     ))}
-                  </div>
-                </div>
-
-                {/* Automatic Material Requirement Calculator Preview */}
-                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h5 className="text-xs font-bold text-blue-800 flex items-center gap-2">
-                      <Calculator className="w-4 h-4 text-blue-600" /> Automatic Material Requirement Calculator
-                    </h5>
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-slate-600 font-semibold">Test Build Quantity:</span>
-                      <input
-                        type="number"
-                        value={testProductionQty}
-                        onChange={(e) => setTestProductionQty(parseInt(e.target.value, 10) || 1)}
-                        className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-900 font-bold focus:outline-none"
-                      />
-                      <span className="text-slate-600">units</span>
-                    </div>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-800">
-                      <thead>
-                        <tr className="text-slate-700 font-bold border-b border-slate-200">
-                          <th className="py-1.5">Raw Material</th>
-                          <th className="py-1.5 text-right">Qty/Unit</th>
-                          <th className="py-1.5 text-right">Wastage %</th>
-                          <th className="py-1.5 text-right text-emerald-800 font-bold">Total Req. ({testProductionQty} Units)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {bomItems.map((item, idx) => {
-                          const req = Math.ceil(
-                            item.quantity * testProductionQty * (1 + (item.wastagePercent || 0) / 100)
-                          );
-                          return (
-                            <tr key={idx}>
-                              <td className="py-1.5 font-bold text-slate-900">{item.rawMaterialName}</td>
-                              <td className="py-1.5 text-right text-slate-600 font-mono">
-                                {item.quantity} {item.unit}
-                              </td>
-                              <td className="py-1.5 text-right text-slate-600">{item.wastagePercent}%</td>
-                              <td className="py-1.5 text-right font-bold text-emerald-700">
-                                {req} {item.unit}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
                   </div>
                 </div>
 

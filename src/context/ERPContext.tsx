@@ -5729,6 +5729,51 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdBy: activeRole === 'ADMIN' ? 'Admin' : 'Product Manager',
     };
     setBoms([newBOM, ...updatedBOMs]);
+
+    fetch('/api/boms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newBOM),
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (resData?.success && resData.data?.id) {
+          setBoms((prev) =>
+            prev.map((b) => (b.id === newId ? { ...resData.data } : b))
+          );
+        }
+      })
+      .catch((err) => console.error('Failed to persist BOM to DB:', err));
+
+    // Deduct used raw materials from Raw Materials stock
+    setRawMaterials((prev) =>
+      prev.map((rm) => {
+        const used = bom.items.find((i) => i.rawMaterialId === rm.id);
+        if (!used) return rm;
+        const nextStock = Math.max(0, (rm.currentStock || 0) - (Number(used.quantity) || 0));
+        fetch('/api/raw-materials', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: rm.id, currentStock: nextStock }),
+        }).catch((err) => console.error('Failed to deduct raw material for BOM:', err));
+        return { ...rm, currentStock: nextStock };
+      })
+    );
+
+    // Add 1 created finished product unit to Products & Finished Goods stock
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === bom.productId
+          ? { ...p, openingStock: (p.openingStock || 0) + 1, currentStock: (p.currentStock || 0) + 1 }
+          : p
+      )
+    );
+    fetch('/api/products', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ additions: [{ productId: bom.productId, quantity: 1 }] }),
+    }).catch((err) => console.error('Failed to add product stock for BOM:', err));
+
     return { success: true };
   };
 

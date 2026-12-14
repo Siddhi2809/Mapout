@@ -45,6 +45,8 @@ export default function AmazonSaleOrdersPage() {
   const [paymentMode, setPaymentMode] = useState<'Prepaid' | 'COD'>('Prepaid');
   const [shippingDetails, setShippingDetails] = useState('');
   const [notes, setNotes] = useState('');
+  const [uploadedImageUrl, setUploadedImageUrl] = useState('');
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [lines, setLines] = useState<OrderLineDraft[]>([
     { productId: '', quantity: '' as any, unitPrice: '' as any },
   ]);
@@ -179,6 +181,8 @@ export default function AmazonSaleOrdersPage() {
         orderStatus: 'Confirmed',
         shippingDetails: shippingDetails.trim() || undefined,
         notes: notes.trim() || undefined,
+        packedImage: uploadedImageUrl || undefined,
+        productionImages: uploadedImageUrl ? [uploadedImageUrl] : undefined,
         createdBy: 'Product Team',
         items,
       },
@@ -512,6 +516,49 @@ export default function AmazonSaleOrdersPage() {
                     placeholder="Any order notes"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Order Image (Saved to ImageKit)
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setIsUploadingImage(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append('file', file);
+                        const res = await fetch('/api/upload-image', { method: 'POST', body: fd });
+                        const data = await res.json();
+                        if (data.success && data.url) {
+                          setUploadedImageUrl(data.url);
+                        } else {
+                          setFormError(data.message || 'Image upload failed');
+                        }
+                      } catch (err: any) {
+                        setFormError(err.message || 'Image upload failed');
+                      } finally {
+                        setIsUploadingImage(false);
+                      }
+                    }}
+                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100"
+                  />
+                  {isUploadingImage && (
+                    <span className="text-xs text-amber-600 font-medium">Uploading...</span>
+                  )}
+                  {uploadedImageUrl && !isUploadingImage && (
+                    <img
+                      src={uploadedImageUrl}
+                      alt="Uploaded"
+                      className="w-10 h-10 rounded-lg object-cover border border-slate-200"
+                    />
+                  )}
                 </div>
               </div>
 
