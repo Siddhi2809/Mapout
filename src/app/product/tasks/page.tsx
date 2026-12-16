@@ -30,7 +30,12 @@ interface TeamTask {
   updatedAt?: string;
 }
 
-const PRODUCTION_STAFF = ['Production Staff 1', 'Production Staff 2'];
+const PRODUCTION_STAFF = [
+  'Production Staff 1',
+  'Production Staff 2',
+  'Production Staff 3',
+  'Production Staff 4',
+];
 
 function parseTaskMeta(notes?: string) {
   if (!notes) return null;
