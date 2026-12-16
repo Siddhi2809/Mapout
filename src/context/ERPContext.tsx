@@ -470,8 +470,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.rawMaterials) setRawMaterials(parsed.rawMaterials);
-        if (parsed.finishedGoods) setFinishedGoods(parsed.finishedGoods);
         if (parsed.productionOrders) setProductionOrders(parsed.productionOrders);
         if (parsed.customers) setCustomers(parsed.customers);
         if (parsed.salesOrders) setSalesOrders(parsed.salesOrders);
@@ -480,12 +478,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (parsed.materialReceipts) setMaterialReceipts(parsed.materialReceipts);
         if (parsed.materialConsumptions) setMaterialConsumptions(parsed.materialConsumptions);
         if (parsed.supplierPayments) setSupplierPayments(parsed.supplierPayments);
-        if (parsed.stockTransactions) setStockTransactions(parsed.stockTransactions);
-        if (parsed.products) setProducts(parsed.products);
         if (parsed.boms) setBoms(parsed.boms);
         if (parsed.productReturns) setProductReturns(parsed.productReturns);
-        if (parsed.stockAdjustments) setStockAdjustments(parsed.stockAdjustments);
-        if (parsed.fgTransactions) setFgTransactions(parsed.fgTransactions);
         if (parsed.quotations) setQuotations(parsed.quotations);
         if (parsed.leads) setLeads(parsed.leads);
         if (parsed.leadImportHistories) setLeadImportHistories(parsed.leadImportHistories);
@@ -622,8 +616,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       const stateToSave = {
-        rawMaterials,
-        finishedGoods,
         productionOrders,
         salesOrders: safeSalesOrders,
         suppliers,
@@ -631,12 +623,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         materialReceipts,
         materialConsumptions,
         supplierPayments,
-        stockTransactions,
-        products,
         boms,
         productReturns,
-        stockAdjustments,
-        fgTransactions,
         followUps,
         dispatches,
         salesReturns,
@@ -6280,6 +6268,19 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true };
   };
 
+  // Use live database currentStock directly (no localStorage or in-memory recalculation)
+  const enrichedProducts = useMemo(() => {
+    return products.map((p) => {
+      const dbStock = p.currentStock ?? p.openingStock ?? 0;
+      return {
+        ...p,
+        openingStock: p.openingStock ?? dbStock,
+        currentStock: dbStock,
+        _rawStock: dbStock,
+      };
+    });
+  }, [products]);
+
   // --- CENTRALIZED STOCK UPDATE (SINGLE SOURCE OF TRUTH) ---
   const updateStockQuantity = (params: {
     itemId: string;
@@ -6379,7 +6380,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         previousStock: prevQty,
         newStock: qty,
         adjustedBy: user,
-      };
+        persistedInOpening: true,
+      } as StockAdjustment;
       setStockAdjustments((prev) => [newAdj, ...prev]);
 
       // 4. Log Raw Material Stock Transaction
@@ -6405,12 +6407,25 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!prod) {
         return { success: false, message: 'Finished product not found.' };
       }
-      const prevQty = prod.currentStock;
+      const enrichedProd = enrichedProducts.find((p) => p.id === prod.id || p.sku === prod.sku);
+      const prevQty = enrichedProd ? enrichedProd.currentStock : prod.currentStock;
+      const rawPrevQty = enrichedProd ? enrichedProd._rawStock : prevQty;
       const diff = qty - prevQty;
+      // Persist the delta into openingStock so every login, device, and page (/product/products, /product/finished-goods, /stock) sees the updated stock
+      const deficitFix = rawPrevQty < 0 ? -rawPrevQty : 0;
+      const updatedOpeningStock = Math.max(0, (prod.openingStock ?? prod.currentStock ?? 0) + diff + deficitFix);
 
       // 1. Single source of truth update in state for both products and finishedGoods
       setProducts((prev) =>
-        prev.map((p) => (p.id === prod.id || p.sku === prod.sku ? { ...p, currentStock: qty } : p))
+        prev.map((p) =>
+          p.id === prod.id || p.sku === prod.sku
+            ? {
+                ...p,
+                currentStock: qty,
+                openingStock: updatedOpeningStock,
+              }
+            : p
+        )
       );
       setFinishedGoods((prev) =>
         prev.map((fg) =>
@@ -6429,6 +6444,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sku: prod.sku,
           productCode: prod.productCode,
           currentStock: qty,
+          openingStock: updatedOpeningStock,
         }),
       }).catch((err) => console.warn('Failed to sync updated Product stock to DB:', err));
 
@@ -6455,7 +6471,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         previousStock: prevQty,
         newStock: qty,
         adjustedBy: user,
-      };
+        persistedInOpening: true,
+      } as StockAdjustment;
       setStockAdjustments((prev) => [newAdj, ...prev]);
 
       // 4. Log Finished Goods Stock Transaction
@@ -6477,65 +6494,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: true, message: `Successfully updated ${prod.name} stock to ${qty} PCS.` };
     }
   };
-
-
-  // Dynamically calculate live current stock across all products based on opening, production, sales, returns, and adjustments
-  const enrichedProducts = useMemo(() => {
-    return products.map((p) => {
-      const opening = p.openingStock ?? p.currentStock ?? 0;
-
-      const producedCount = (productionOrders || [])
-        .filter(
-          (po: any) =>
-            (po.productId === p.id || po.finishedGoodId === p.id || po.sku === p.sku || po.productName === p.name || po.finishedGoodName === p.name) &&
-            ((po.status || '').toUpperCase() === 'COMPLETED')
-        )
-        .reduce((acc: number, po: any) => acc + (po.producedQuantity || po.quantityToProduce || po.plannedQuantity || 0), 0);
-
-      const soldCount = (salesOrders || [])
-        .filter((so: any) => (so.orderStatus || '').toUpperCase() !== 'CANCELLED' && (so.orderStatus || '').toUpperCase() !== 'DRAFT')
-        .flatMap((so: any) => so.items || [])
-        .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name || i.finishedGoodName === p.name)
-        .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
-
-      const returnedCount = (productReturns || [])
-        .filter(
-          (r: any) => (r.productId === p.id || r.sku === p.sku || r.productName === p.name) &&
-          ['REPLACED', 'REPAIRED', 'ACCEPTED', 'APPROVED'].includes((r.status || '').toUpperCase())
-        )
-        .reduce((acc: number, r: any) => acc + (r.quantity || 0), 0) +
-        (salesReturns || [])
-        .filter(
-          (sr: any) => (sr.productId === p.id || sr.sku === p.sku || sr.productName === p.name) &&
-          ['APPROVED', 'ACCEPTED', 'COMPLETED'].includes((sr.status || '').toUpperCase())
-        )
-        .reduce((acc: number, sr: any) => acc + (sr.returnQuantity || sr.quantity || 0), 0);
-
-      const damagedCount = (productReturns || [])
-        .filter(
-          (r: any) => (r.productId === p.id || r.sku === p.sku || r.productName === p.name) &&
-          ['DAMAGED', 'SCRAPPED'].includes((r.status || '').toUpperCase())
-        )
-        .reduce((acc: number, r: any) => acc + (r.quantity || 0), 0);
-
-      const adjustedVal = (stockAdjustments || [])
-        .filter(
-          (a: any) =>
-            a.stockType !== 'Raw Material' &&
-            (a.productId === p.id || a.sku === p.sku || a.stockCode === p.sku || a.stockCode === p.productCode) &&
-            ['APPROVED', 'COMPLETED'].includes((a.status || '').toUpperCase())
-        )
-        .reduce((acc: number, a: any) => acc + (a.difference || 0), 0);
-
-      const calculatedStock = Math.max(0, opening + producedCount + returnedCount - soldCount - damagedCount + adjustedVal);
-
-      return {
-        ...p,
-        openingStock: opening,
-        currentStock: calculatedStock,
-      };
-    });
-  }, [products, productionOrders, salesOrders, productReturns, salesReturns, stockAdjustments]);
 
   return (
     <ERPContext.Provider
