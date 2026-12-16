@@ -510,7 +510,21 @@ function QuotationsPageContent() {
     setFormFreightCharges((q.freightCharges ?? '') as any);
     setFormAdjustment(q.adjustment || 0);
     setFormPaymentMode((q.paymentMode as 'COD' | 'Prepaid') || 'Prepaid');
-    setFormItems(q.items ? [...q.items] : []);
+    setFormItems(
+      (q.items || []).map((i) => ({
+        itemType: i.itemType || 'PRODUCT',
+        productId: i.productId,
+        productName: i.productName,
+        sku: i.sku || '',
+        unit: i.unit || 'PCS',
+        quantity: i.quantity,
+        rate: i.rate,
+        discount: i.discount || 0,
+        gstPercent: i.gstPercent || 18,
+        totalAmount: i.totalAmount,
+        warrantyPeriod: i.warrantyPeriod || '6 Months',
+      }))
+    );
     setFormNotes(q.notes || '');
     setFormTerms(q.termsAndConditions || '');
     setIsCreateModalOpen(true);

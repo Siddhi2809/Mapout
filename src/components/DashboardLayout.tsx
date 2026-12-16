@@ -21,6 +21,7 @@ import {
   Check,
 } from 'lucide-react';
 import { DemoUser } from '@/lib/auth';
+import { useERP } from '@/context/ERPContext';
 
 export interface NavItem {
   label: string;
@@ -46,6 +47,9 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { products, customers, salesOrders, quotations, invoices, rawMaterials } = useERP();
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [user, setUser] = useState<DemoUser | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(true);
@@ -457,13 +461,145 @@ export function DashboardLayout({
 
           {/* Search & Header Tools */}
           <div className="flex items-center gap-3">
-            <div className="relative hidden md:block w-64">
+            <div className="relative flex-1 max-w-md hidden sm:block">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search module..."
+                value={globalSearch}
+                onFocus={() => setIsSearchOpen(true)}
+                onBlur={() => setTimeout(() => setIsSearchOpen(false), 180)}
+                onChange={(e) => {
+                  setGlobalSearch(e.target.value);
+                  setIsSearchOpen(true);
+                }}
+                placeholder="Search product, qty, customer, company, mobile, order..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition"
               />
+              {isSearchOpen && globalSearch.trim().length > 0 && (() => {
+                const q = globalSearch.trim().toLowerCase();
+                const results: Array<{ title: string; sub: string; badge: string; href: string }> = [];
+
+                (products || []).forEach((p) => {
+                  if (
+                    p.name?.toLowerCase().includes(q) ||
+                    p.sku?.toLowerCase().includes(q) ||
+                    p.productCode?.toLowerCase().includes(q) ||
+                    String(p.currentStock ?? '').includes(q)
+                  ) {
+                    results.push({
+                      title: p.name,
+                      sub: `${p.sku || p.productCode} · Stock: ${p.currentStock}`,
+                      badge: 'Product',
+                      href: '/product/products',
+                    });
+                  }
+                });
+
+                (customers || []).forEach((c) => {
+                  if (
+                    c.name?.toLowerCase().includes(q) ||
+                    c.companyName?.toLowerCase().includes(q) ||
+                    c.phone?.toLowerCase().includes(q) ||
+                    c.customerNumber?.toLowerCase().includes(q)
+                  ) {
+                    results.push({
+                      title: c.companyName || c.name,
+                      sub: `${c.name} · ${c.phone || 'No mobile'}`,
+                      badge: 'Customer',
+                      href: '/sales/customers',
+                    });
+                  }
+                });
+
+                (salesOrders || []).forEach((o) => {
+                  if (
+                    o.orderNumber?.toLowerCase().includes(q) ||
+                    o.customerName?.toLowerCase().includes(q)
+                  ) {
+                    results.push({
+                      title: `${o.orderNumber} — ${o.customerName}`,
+                      sub: `₹${(o.grandTotal || o.totalAmount || 0).toLocaleString('en-IN')}`,
+                      badge: 'Order',
+                      href: '/sales/orders',
+                    });
+                  }
+                });
+
+                (quotations || []).forEach((qt) => {
+                  if (
+                    qt.quotationNumber?.toLowerCase().includes(q) ||
+                    qt.customerName?.toLowerCase().includes(q)
+                  ) {
+                    results.push({
+                      title: `${qt.quotationNumber} — ${qt.customerName}`,
+                      sub: `₹${(qt.totalAmount || 0).toLocaleString('en-IN')}`,
+                      badge: 'Quotation',
+                      href: '/sales/quotations',
+                    });
+                  }
+                });
+
+                (invoices || []).forEach((inv) => {
+                  if (
+                    inv.invoiceNumber?.toLowerCase().includes(q) ||
+                    inv.customerName?.toLowerCase().includes(q)
+                  ) {
+                    results.push({
+                      title: `${inv.invoiceNumber} — ${inv.customerName}`,
+                      sub: `₹${(inv.grandTotal || 0).toLocaleString('en-IN')}`,
+                      badge: 'Invoice',
+                      href: '/sales/invoices',
+                    });
+                  }
+                });
+
+                (rawMaterials || []).forEach((rm) => {
+                  if (
+                    rm.name?.toLowerCase().includes(q) ||
+                    rm.sku?.toLowerCase().includes(q) ||
+                    String(rm.currentStock ?? '').includes(q)
+                  ) {
+                    results.push({
+                      title: rm.name,
+                      sub: `${rm.sku || ''} · Stock: ${rm.currentStock} ${rm.unit || ''}`,
+                      badge: 'Raw Material',
+                      href: '/raw-material/materials',
+                    });
+                  }
+                });
+
+                const top = results.slice(0, 12);
+                return (
+                  <div className="absolute z-50 left-0 right-0 mt-1.5 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl divide-y divide-slate-100">
+                    {top.length === 0 ? (
+                      <div className="px-3 py-3 text-xs text-slate-500 text-center">
+                        No matching records found.
+                      </div>
+                    ) : (
+                      top.map((r, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onMouseDown={() => {
+                            setIsSearchOpen(false);
+                            setGlobalSearch('');
+                            router.push(r.href);
+                          }}
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-slate-900 truncate">{r.title}</div>
+                            <div className="text-[11px] text-slate-500 truncate">{r.sub}</div>
+                          </div>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 shrink-0">
+                            {r.badge}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <Link
