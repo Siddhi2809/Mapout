@@ -395,6 +395,7 @@ export async function PUT(request: Request) {
     // 4. Update sales order record with all production, packing, remarks, and photos
     const updateData: any = {};
     if (orderStatus !== undefined) updateData.orderStatus = orderStatus;
+    if (body.shippingDetails !== undefined) updateData.shippingDetails = body.shippingDetails;
     if (dispatchStatus !== undefined) updateData.dispatchStatus = dispatchStatus;
     if (productionStatus !== undefined) updateData.productionStatus = productionStatus;
     if (packingStatus !== undefined) updateData.packingStatus = packingStatus;

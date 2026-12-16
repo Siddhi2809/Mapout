@@ -558,7 +558,7 @@ export default function CentralizedStockPage({
   // Permission check helper
   const canEditItem = (itemType: 'Raw Material' | 'Finished Product'): boolean => {
     if (activeRole === 'ADMIN') return true;
-    if (activeRole === 'PRODUCT' || activeRole === 'PRODUCTION') return true;
+    if (activeRole === 'PRODUCT' || activeRole === 'PRODUCTION') return itemType === 'Finished Product';
     if (activeRole === 'RAW_MATERIAL' || activeRole === 'STORE') return true;
     return false;
   };

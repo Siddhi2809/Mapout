@@ -255,7 +255,6 @@ export default function CustomersPage() {
     setFormError(null);
 
     if (!formName.trim()) return setFormError('Customer Name is required.');
-    if (!formCompanyName.trim()) return setFormError('Company Name is required.');
     if (!formMobile.trim()) return setFormError('Mobile number is required.');
 
     // Email validation
@@ -902,7 +901,7 @@ export default function CustomersPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Company Name *</label>
+                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Company Name</label>
                         <input
                           type="text"
                           value={formCompanyName}
@@ -1053,7 +1052,7 @@ export default function CustomersPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                       <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">City *</label>
+                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">City</label>
                         <input
                           type="text"
                           value={formCity}
@@ -1063,7 +1062,7 @@ export default function CustomersPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">State *</label>
+                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">State</label>
                         <input
                           type="text"
                           value={formState}

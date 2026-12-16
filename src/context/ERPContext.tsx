@@ -5745,21 +5745,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
       .catch((err) => console.error('Failed to persist BOM to DB:', err));
 
-    // Deduct used raw materials from Raw Materials stock
-    setRawMaterials((prev) =>
-      prev.map((rm) => {
-        const used = bom.items.find((i) => i.rawMaterialId === rm.id);
-        if (!used) return rm;
-        const nextStock = Math.max(0, (rm.currentStock || 0) - (Number(used.quantity) || 0));
-        fetch('/api/raw-materials', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: rm.id, currentStock: nextStock }),
-        }).catch((err) => console.error('Failed to deduct raw material for BOM:', err));
-        return { ...rm, currentStock: nextStock };
-      })
-    );
-
     // Add 1 created finished product unit to Products & Finished Goods stock
     setProducts((prev) =>
       prev.map((p) =>
@@ -5789,6 +5774,11 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return b;
       })
     );
+    fetch('/api/boms', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ...updated }),
+    }).catch((err) => console.error('Failed to update BOM in DB:', err));
     return { success: true };
   };
 

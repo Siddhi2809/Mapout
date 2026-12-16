@@ -48,6 +48,7 @@ import {
   Download,
   Paperclip,
   Upload,
+  Edit2,
 } from 'lucide-react';
 
 function QuotationsPageContent() {
@@ -420,7 +421,16 @@ function QuotationsPageContent() {
     return d.toISOString().split('T')[0];
   });
   const [formWarrantyPeriod, setFormWarrantyPeriod] = useState('1 Year');
-  const [formFreightCharges, setFormFreightCharges] = useState(330);
+  const [editingQuotationId, setEditingQuotationId] = useState<string | null>(null);
+  const [formFreightCharges, setFormFreightCharges] = useState<number>('' as any);
+  const [isEditingQuoteCustomer, setIsEditingQuoteCustomer] = useState(false);
+  const [quoteCustomerOverride, setQuoteCustomerOverride] = useState({
+    companyName: '',
+    contactPerson: '',
+    phone: '',
+    gstNumber: '',
+    address: '',
+  });
   const [formAdjustment, setFormAdjustment] = useState(0);
   const [formDeliveryTerms, setFormDeliveryTerms] = useState(
     '10-15 Working Days After Receiving Purchase Order & Full Payment.'
@@ -476,7 +486,7 @@ function QuotationsPageContent() {
   const [selectedItemId, setSelectedItemId] = useState('');
   const [itemSearchQuery, setItemSearchQuery] = useState('');
   const [isItemDropdownOpen, setIsItemDropdownOpen] = useState(false);
-  const [inputQuantity, setInputQuantity] = useState(1);
+  const [inputQuantity, setInputQuantity] = useState<number>('' as any);
   const [inputRate, setInputRate] = useState(0);
   const [inputDiscount, setInputDiscount] = useState(0);
   const [inputGstPercent, setInputGstPercent] = useState(18);
@@ -490,7 +500,24 @@ function QuotationsPageContent() {
   };
 
   // Open Create Modal
+  const handleOpenEditModal = (q: Quotation) => {
+    setEditingQuotationId(q.id);
+    setFormQuotationNumber(q.quotationNumber);
+    setFormCustomerId(q.customerId);
+    setFormQuotationDate(q.quotationDate);
+    setFormValidUntil(q.validUntil);
+    setFormWarrantyPeriod(q.warrantyPeriod || '6 Months');
+    setFormFreightCharges((q.freightCharges ?? '') as any);
+    setFormAdjustment(q.adjustment || 0);
+    setFormPaymentMode((q.paymentMode as 'COD' | 'Prepaid') || 'Prepaid');
+    setFormItems(q.items ? [...q.items] : []);
+    setFormNotes(q.notes || '');
+    setFormTerms(q.termsAndConditions || '');
+    setIsCreateModalOpen(true);
+  };
+
   const handleOpenCreateModal = () => {
+    setEditingQuotationId(null);
     refreshProductsFromDB();
     refreshRawMaterialsFromDB();
     refreshQuotationsFromDB();
@@ -502,7 +529,7 @@ function QuotationsPageContent() {
     validD.setDate(validD.getDate() + 7);
     setFormValidUntil(validD.toISOString().split('T')[0]);
     setFormWarrantyPeriod('6 Months');
-    setFormFreightCharges(330);
+    setFormFreightCharges('' as any);
     setFormAdjustment(0);
     setFormDeliveryTerms('10-15 Working Days After Receiving Purchase Order & Full Payment.');
     setFormWarrantyTerms('6 Month Free Replacement Warranty only applicable for Data Cables and 1 Year Warranty Applicable for GPS Telematics Devices.');
@@ -517,7 +544,7 @@ function QuotationsPageContent() {
     setSelectedItemId('');
     setItemSearchQuery('');
     setIsItemDropdownOpen(false);
-    setInputQuantity(1);
+    setInputQuantity('' as any);
     setInputRate(0);
     setInputDiscount(0);
     setInputGstPercent(18);
@@ -629,7 +656,7 @@ function QuotationsPageContent() {
     setSelectedItemId('');
     setItemSearchQuery('');
     setIsItemDropdownOpen(false);
-    setInputQuantity(1);
+    setInputQuantity('' as any);
     setInputRate(0);
     setInputDiscount(0);
     setInputGstPercent(18);
@@ -652,17 +679,21 @@ function QuotationsPageContent() {
       totalDiscount += disc;
     });
 
+    // Also include currently typed item before clicking "+"
+    if (selectedItemId && (Number(inputQuantity) || 0) > 0 && (Number(inputRate) || 0) > 0) {
+      const base = (Number(inputRate) || 0) * (Number(inputQuantity) || 0);
+      const disc = (base * (Number(inputDiscount) || 0)) / 100;
+      itemsBaseTotal += base;
+      totalDiscount += disc;
+    }
+
     const freight = Number(formFreightCharges) || 0;
     const adjustment = Number(formAdjustment) || 0;
 
-    // In Sunyash PDF:
-    // Sub Total = Items Base Total + Shipping Charges (e.g. 12,375.00 + 330.00 = 12,705.00)
+    const taxableProductAmount = Math.max(0, itemsBaseTotal - totalDiscount);
+    const taxAmount = Math.round(taxableProductAmount * 0.18 * 100) / 100;
     const subtotal = Math.round((itemsBaseTotal + freight) * 100) / 100;
-    const taxableAfterDiscount = Math.max(0, subtotal - totalDiscount);
-    // 18% Tax on Sub Total (e.g. 12,705 * 0.18 = 2,286.90)
-    const taxAmount = Math.round(taxableAfterDiscount * 0.18 * 100) / 100;
-    // Grand Total = Sub Total - Discount + Tax + Adjustment (e.g. 12,705.00 + 2,286.90 = 14,991.90)
-    const grandTotal = Math.round((subtotal - totalDiscount + taxAmount + adjustment) * 100) / 100;
+    const grandTotal = Math.round((taxableProductAmount + taxAmount + freight + adjustment) * 100) / 100;
 
     return {
       subtotal,
@@ -673,7 +704,7 @@ function QuotationsPageContent() {
       adjustment,
       totalAmount: grandTotal,
     };
-  }, [formItems, formFreightCharges, formAdjustment]);
+  }, [formItems, formFreightCharges, formAdjustment, selectedItemId, inputQuantity, inputRate, inputDiscount]);
 
   // Save Quotation
   const handleSaveQuotation = async (initialStatus: QuotationStatus) => {
@@ -1481,6 +1512,11 @@ function QuotationsPageContent() {
                         <td className="py-2.5 px-2 text-right font-black text-slate-900 whitespace-nowrap align-middle">
                           <div className="text-xs">₹{q.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
                           <div className="text-[10px] text-slate-400 font-normal">
+                            {q.discountAmount > 0 && (
+                              <span className="text-emerald-600 mr-1.5">
+                                Disc: -₹{q.discountAmount.toLocaleString('en-IN')}
+                              </span>
+                            )}
                             Tax: ₹{q.taxAmount.toLocaleString('en-IN')}
                           </div>
                         </td>
@@ -1598,6 +1634,14 @@ function QuotationsPageContent() {
                             </button>
 
                             {/* Quick Download / Print PDF */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditModal(q)}
+                              className="p-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition cursor-pointer"
+                              title="Edit Quotation"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleQuickDownloadPdf(q)}
@@ -1912,11 +1956,69 @@ function QuotationsPageContent() {
                           {selectedCustomerObj.address || 'N/A'}{selectedCustomerObj.city ? `, ${selectedCustomerObj.city}` : ''}{selectedCustomerObj.state ? `, ${selectedCustomerObj.state}` : ''} {selectedCustomerObj.pincode ? `- ${selectedCustomerObj.pincode}` : ''}
                         </div>
                       </div>
-                      <div className="sm:col-span-1 flex items-center justify-end">
+                      <div className="sm:col-span-1 flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isEditingQuoteCustomer) {
+                              const c = customers.find((x) => x.id === formCustomerId);
+                              setQuoteCustomerOverride({
+                                companyName: c?.companyName || c?.name || '',
+                                contactPerson: c?.contactPerson || c?.name || '',
+                                phone: c?.phone || '',
+                                gstNumber: c?.gstNumber || '',
+                                address: c?.address || '',
+                              });
+                            }
+                            setIsEditingQuoteCustomer(!isEditingQuoteCustomer);
+                          }}
+                          className="text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-full border border-blue-200 cursor-pointer"
+                        >
+                          {isEditingQuoteCustomer ? 'Done' : 'Edit'}
+                        </button>
                         <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                           ✓ Auto-Populated
                         </span>
                       </div>
+                      {isEditingQuoteCustomer && (
+                        <div className="sm:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100 mt-1">
+                          <input
+                            type="text"
+                            value={quoteCustomerOverride.companyName}
+                            onChange={(e) => setQuoteCustomerOverride({ ...quoteCustomerOverride, companyName: e.target.value })}
+                            placeholder="Company / Name"
+                            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                          />
+                          <input
+                            type="text"
+                            value={quoteCustomerOverride.contactPerson}
+                            onChange={(e) => setQuoteCustomerOverride({ ...quoteCustomerOverride, contactPerson: e.target.value })}
+                            placeholder="Contact Person"
+                            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                          />
+                          <input
+                            type="text"
+                            value={quoteCustomerOverride.phone}
+                            onChange={(e) => setQuoteCustomerOverride({ ...quoteCustomerOverride, phone: e.target.value })}
+                            placeholder="Mobile"
+                            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                          />
+                          <input
+                            type="text"
+                            value={quoteCustomerOverride.gstNumber}
+                            onChange={(e) => setQuoteCustomerOverride({ ...quoteCustomerOverride, gstNumber: e.target.value })}
+                            placeholder="GSTIN (or N/A)"
+                            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                          />
+                          <input
+                            type="text"
+                            value={quoteCustomerOverride.address}
+                            onChange={(e) => setQuoteCustomerOverride({ ...quoteCustomerOverride, address: e.target.value })}
+                            placeholder="Billing Address"
+                            className="sm:col-span-2 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                          />
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 flex items-center gap-2">
@@ -1968,8 +2070,9 @@ function QuotationsPageContent() {
                     <input
                       type="number"
                       min="0"
-                      value={formFreightCharges}
-                      onChange={(e) => setFormFreightCharges(parseFloat(e.target.value || '0'))}
+                      value={formFreightCharges || ''}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      onChange={(e) => setFormFreightCharges(e.target.value === '' ? ('' as any) : parseFloat(e.target.value) || 0)}
                       placeholder="e.g. 330"
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-blue-600"
                     />
@@ -2095,7 +2198,7 @@ function QuotationsPageContent() {
                       </div>
 
                       {/* Dropdown Results Menu */}
-                      {isItemDropdownOpen && (
+                      {isItemDropdownOpen && itemSearchQuery.trim().length > 0 && (
                         <div
                           className="absolute z-50 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-xl divide-y divide-slate-100"
                           onMouseDown={(e) => e.preventDefault()}
@@ -2229,6 +2332,26 @@ function QuotationsPageContent() {
                   </div>
                 </div>
 
+                {(() => {
+                  if (!selectedItemId) return null;
+                  const selItem: any =
+                    selectedItemType === 'PRODUCT'
+                      ? products.find((p) => p.id === selectedItemId)
+                      : rawMaterials.find((rm) => rm.id === selectedItemId);
+                  const avail = Number(selItem?.currentStock ?? 0);
+                  if ((Number(inputQuantity) || 0) > avail) {
+                    return (
+                      <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
+                        <span>
+                          Stock is not available! Available: {avail} {selItem?.unit || 'PCS'}, Requested: {inputQuantity}
+                        </span>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+
                 {/* Items Added Table */}
                 <div className="space-y-2">
                   <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -2311,48 +2434,29 @@ function QuotationsPageContent() {
                   </div>
                   <div className="w-full sm:w-64 space-y-1.5 text-xs text-right">
                     <div className="flex justify-between text-slate-600">
-                      <span>Subtotal:</span>
-                      <span className="font-semibold">₹{formCalculations.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                      <span>Qty Amt:</span>
+                      <span className="font-semibold">
+                        ₹{formCalculations.rawItemsSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
                     </div>
-                    {formCalculations.discountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-700">
-                        <span>Discount:</span>
-                        <span className="font-semibold">-₹{formCalculations.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    )}
-                    {formCalculations.freightCharges > 0 && (
-                      <div className="flex justify-between text-slate-600">
-                        <span>Freight Charges:</span>
-                        <span className="font-semibold">₹{formCalculations.freightCharges.toFixed(2)}</span>
-                      </div>
-                    )}
-                    {(() => {
-                      const selCust = customers.find((c) => c.id === formCustomerId);
-                      const isMaharashtra =
-                        (selCust?.state || '').toLowerCase().includes('maharashtra') ||
-                        (selCust?.address || '').toLowerCase().includes('maharashtra');
-                      if (isMaharashtra) {
-                        const halfTax = formCalculations.taxAmount / 2;
-                        return (
-                          <>
-                            <div className="flex justify-between text-slate-600">
-                              <span>CGST (9%):</span>
-                              <span className="font-semibold">+₹{halfTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                            </div>
-                            <div className="flex justify-between text-slate-600">
-                              <span>SGST (9%):</span>
-                              <span className="font-semibold">+₹{halfTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                            </div>
-                          </>
-                        );
-                      }
-                      return (
-                        <div className="flex justify-between text-slate-600">
-                          <span>IGST (18%):</span>
-                          <span className="font-semibold">+₹{formCalculations.taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                        </div>
-                      );
-                    })()}
+                    <div className="flex justify-between text-slate-600">
+                      <span>+ GST:</span>
+                      <span className="font-semibold">
+                        +₹{formCalculations.taxAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700">
+                      <span>- Discount:</span>
+                      <span className="font-semibold">
+                        -₹{formCalculations.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>+ Freight:</span>
+                      <span className="font-semibold">
+                        +₹{formCalculations.freightCharges.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
                     <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 pt-1">
                       <span>Total Amount:</span>
                       <span className="text-blue-700">₹{formCalculations.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
@@ -2401,13 +2505,6 @@ function QuotationsPageContent() {
                     className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer"
                   >
                     Save as Draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSaveQuotation('Sent to Client')}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow-sm cursor-pointer"
-                  >
-                    Save & Send to Client
                   </button>
                   <button
                     type="button"
@@ -2467,7 +2564,7 @@ function QuotationsPageContent() {
                   const city = cust?.city || 'Banglore';
                   const state = cust?.state || 'Karnataka';
                   const pincode = cust?.pincode || '560029';
-                  const gstNo = selectedQuotation.customerGst || cust?.gstNumber || '29ACYPA5997Q1Z6';
+                  const gstNo = selectedQuotation.customerGst || cust?.gstNumber || 'N/A';
                   const phoneNo = selectedQuotation.customerPhone || cust?.phone || '8152876531';
 
                   const itemsTotal = (selectedQuotation.items || []).reduce((sum, it) => sum + (it.rate * it.quantity), 0);
@@ -2628,7 +2725,15 @@ function QuotationsPageContent() {
                                 </div>
                                 <div className="flex justify-between items-center text-slate-700">
                                   <span>Discount</span>
-                                  <span>{fmtPrice(discountVal)}</span>
+                                  <span>
+                                    {fmtPrice(
+                                      Number(selectedQuotation.discountAmount) ||
+                                        (selectedQuotation.items || []).reduce(
+                                          (s, it) => s + ((it.rate * it.quantity * (it.discount || 0)) / 100),
+                                          0
+                                        )
+                                    )}
+                                  </span>
                                 </div>
                                 <div className="flex justify-between items-center text-slate-700">
                                   <span>Tax</span>

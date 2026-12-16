@@ -202,7 +202,8 @@ export default function SalesDataPage() {
   // Strictly display pipeline data (Contacted, Interested, Follow-up, Converted, etc.)
   const pipelineLeads = useMemo(() => {
     return leads.filter((l) => {
-      // Exclude Not Contacted
+      // Exclude Not Contacted and Converted leads
+      if (l.status === 'Converted') return false;
       const st = (l.status || '').trim();
       if (!st || st === 'Not Contacted' || st === 'New') {
         return false;
@@ -329,6 +330,9 @@ export default function SalesDataPage() {
     setIsUpdatingStatus(leadId);
     try {
       await updateLeadFull(leadId, { status: newStatus });
+      if (newStatus === 'Converted') {
+        convertLeadToCustomer(leadId);
+      }
       // If modal open for this lead, update it
       if (selectedLead && selectedLead.id === leadId) {
         setSelectedLead((prev) => (prev ? { ...prev, status: newStatus } : null));

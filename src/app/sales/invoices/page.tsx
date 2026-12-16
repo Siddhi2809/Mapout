@@ -1040,15 +1040,19 @@ export default function InvoicesPage() {
                             <Share2 className="w-3 h-3" />
                           </button>
 
-                          {/* Quick Download / Print PDF */}
-                          <button
-                            type="button"
-                            onClick={() => handleQuickDownloadPdf(inv)}
-                            className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer shrink-0"
-                            title="Save / Download as PDF"
-                          >
-                            <Download className="w-3 h-3 text-slate-600" />
-                          </button>
+                          {/* Quick Download / Print PDF (only after payment proof is uploaded) */}
+                          {((inv.paymentProofs && inv.paymentProofs.length > 0) ||
+                            inv.paymentStatus === 'Paid' ||
+                            inv.paymentStatus === 'PAID') && (
+                            <button
+                              type="button"
+                              onClick={() => handleQuickDownloadPdf(inv)}
+                              className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer shrink-0"
+                              title="Save / Download as PDF"
+                            >
+                              <Download className="w-3 h-3 text-slate-600" />
+                            </button>
+                          )}
 
                           <button
                             onClick={() => handleOpenViewModal(inv)}

@@ -99,6 +99,7 @@ export default function FollowUpsPage() {
 
   // Response Form State
   const [responseNotes, setResponseNotes] = useState('');
+  const [nextFollowUpDate, setNextFollowUpDate] = useState('');
   const [responseOutcome, setResponseOutcome] = useState<
     'Requested Price Change' | 'Accepted' | 'Rejected' | 'Asked for Time' | 'Wants More Features' | 'Other'
   >('Asked for Time');
@@ -1220,12 +1221,36 @@ export default function FollowUpsPage() {
                 </div>
 
                 <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Next Follow-up Date (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={nextFollowUpDate}
+                    onChange={(e) => setNextFollowUpDate(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-purple-600"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Next Follow-up Date</label>
                   <input
                     type="date"
                     value={formNextDate}
                     onChange={(e) => setFormNextDate(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Next Follow-up Date (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={nextFollowUpDate}
+                    onChange={(e) => setNextFollowUpDate(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-purple-600"
                   />
                 </div>
 
@@ -1300,6 +1325,8 @@ export default function FollowUpsPage() {
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { key: 'Accepted', label: '✓ Customer Accepted', color: 'emerald' },
+                      { key: 'Converted', label: '✓ Converted', color: 'emerald' },
+                      { key: 'Payment Done', label: '✓ Payment Done', color: 'blue' },
                       { key: 'Requested Price Change', label: 'Requested Price Change', color: 'blue' },
                       { key: 'Asked for Time', label: 'Asked for Time / Thinking', color: 'amber' },
                       { key: 'Wants More Features', label: 'Wants More Features / Spec', color: 'purple' },
@@ -1332,6 +1359,18 @@ export default function FollowUpsPage() {
                     value={responseNotes}
                     onChange={(e) => setResponseNotes(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-purple-600 resize-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Next Follow-up Date (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={nextFollowUpDate}
+                    onChange={(e) => setNextFollowUpDate(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-purple-600"
                   />
                 </div>
 

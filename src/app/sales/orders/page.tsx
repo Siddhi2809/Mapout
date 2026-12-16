@@ -1220,6 +1220,35 @@ export default function SalesOrdersPage() {
                         }`}>
                           {effectivePackingStatus}
                         </span>
+                        {effectivePackingStatus === 'Packed' && (
+                          <div className="mt-1 flex flex-col items-center gap-0.5">
+                            {so.shippingDetails && (
+                              <span className="text-[10px] font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
+                                {so.shippingDetails}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const val = window.prompt('Enter Tracking ID / AWB:', so.shippingDetails || '');
+                                if (val === null || !val.trim()) return;
+                                await fetch('/api/sales-orders', {
+                                  method: 'PUT',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    id: so.id,
+                                    orderNumber: so.orderNumber,
+                                    shippingDetails: val.trim(),
+                                  }),
+                                });
+                                refreshSalesOrdersFromDB?.();
+                              }}
+                              className="text-[10px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                            >
+                              {so.shippingDetails ? 'Edit Tracking' : '+ Add Tracking ID'}
+                            </button>
+                          </div>
+                        )}
                       </td>
 
                       {/* Production Images */}
