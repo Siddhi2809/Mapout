@@ -162,26 +162,30 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
     linkedCust?.companyName ||
     linkedCust?.name ||
     invoice.customerName ||
-    'Pathankot Vehicleades pvt. Ltd- Gurdaspur';
+    'NA';
   const consigneeAddress =
     linkedCust?.shippingAddress ||
     linkedCust?.address ||
     invoice.billingAddress ||
-    'Batala Road , Jeevanwal babri gurdaspur,';
-  const consigneeCity = linkedCust?.city || 'Gurdaspur';
-  const consigneePincode = linkedCust?.pincode || '143521';
-  const consigneeState = linkedCust?.state || 'Punjab';
+    'NA';
+  const consigneeCity = linkedCust?.city || 'NA';
+  const consigneePincode = linkedCust?.pincode || 'NA';
+  const consigneeState = linkedCust?.state || 'NA';
   const consigneeGstin =
-    invoice.gstNumber ||
-    linkedCust?.gstin ||
-    linkedCust?.gstNumber ||
-    '03AAACP9610Q1Z6';
+    invoice.gstNumber?.trim() ||
+    linkedCust?.gstin?.trim() ||
+    linkedCust?.gstNumber?.trim() ||
+    'NA';
 
-  let consigneeStateCode = '03';
-  if (consigneeGstin && consigneeGstin.length >= 2 && !isNaN(Number(consigneeGstin.slice(0, 2)))) {
+  let consigneeStateCode = 'NA';
+  if (
+    consigneeGstin !== 'NA' &&
+    consigneeGstin.length >= 2 &&
+    !isNaN(Number(consigneeGstin.slice(0, 2)))
+  ) {
     consigneeStateCode = consigneeGstin.slice(0, 2);
-  } else if (consigneeState) {
-    consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || '03';
+  } else if (consigneeState && consigneeState !== 'NA') {
+    consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || 'NA';
   }
 
   const buyerName = consigneeName;

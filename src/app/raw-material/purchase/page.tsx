@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { RAW_MATERIAL_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
 import { PurchaseOrder, PurchaseOrderItem, PurchaseRequest, PurchaseRequestStatus } from '@/types/erp';
@@ -59,7 +60,7 @@ export default function PurchasePage() {
   const today = new Date().toISOString().split('T')[0];
   const [poNumber, setPoNumber] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [selectedSupplierId, setSelectedSupplierId] = useState(suppliers[0]?.id || '');
+  const [selectedSupplierId, setSelectedSupplierId] = useState('');
   const [orderDate, setOrderDate] = useState(today);
   const [expectedDate, setExpectedDate] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('');
@@ -645,17 +646,18 @@ export default function PurchasePage() {
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
                       Supplier <span className="text-rose-500">*</span>
                     </label>
-                    <select
+                    <SearchableSelect
                       value={selectedSupplierId}
-                      onChange={(e) => setSelectedSupplierId(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500 transition"
-                    >
-                      {suppliers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.companyName})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(id) => setSelectedSupplierId(id)}
+                      placeholder="Search supplier name or company..."
+                      options={suppliers.map((s) => ({
+                        id: s.id,
+                        label: s.companyName || s.name,
+                        sublabel: [s.name !== s.companyName ? s.name : '', s.supplierCode || '']
+                          .filter(Boolean)
+                          .join(' · ') || undefined,
+                      }))}
+                    />
                   </div>
 
                   <div>
@@ -717,7 +719,7 @@ export default function PurchasePage() {
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <div className="overflow-x-auto sm:overflow-visible border border-slate-200 rounded-xl">
                     <table className="w-full text-left text-xs text-slate-700">
                       <thead className="bg-slate-100/80 text-slate-600 font-semibold border-b border-slate-200">
                         <tr>
@@ -734,17 +736,17 @@ export default function PurchasePage() {
                         {calculatedItems.map((item, idx) => (
                           <tr key={idx} className="hover:bg-slate-50">
                             <td className="py-2.5 px-3">
-                              <select
+                              <SearchableSelect
                                 value={item.rawMaterialId}
-                                onChange={(e) => handleMaterialChange(idx, e.target.value)}
-                                className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800"
-                              >
-                                {rawMaterials.map((rm) => (
-                                  <option key={rm.id} value={rm.id}>
-                                    {rm.name} ({rm.sku}) — Stock: {rm.currentStock} {rm.unit}
-                                  </option>
-                                ))}
-                              </select>
+                                onChange={(id) => handleMaterialChange(idx, id)}
+                                placeholder="Search raw material by name or SKU..."
+                                options={rawMaterials.map((rm) => ({
+                                  id: rm.id,
+                                  label: rm.name,
+                                  sublabel: `${rm.sku || ''} · ${rm.category || 'Component'}`,
+                                  badge: `${rm.currentStock} ${rm.unit}`,
+                                }))}
+                              />
                               <div className="flex items-center gap-2 mt-1 text-[10px]">
                                 <span className="text-slate-500 font-medium">
                                   Current Stock: <strong className="text-slate-800">{item.currentStock} {item.unit}</strong>
@@ -1093,7 +1095,7 @@ export default function PurchasePage() {
                     <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                       ORDERED RAW MATERIALS & COMPONENT BREAKDOWN
                     </h3>
-                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                    <div className="overflow-x-auto sm:overflow-visible border border-slate-200 rounded-xl">
                       <table className="w-full text-left text-xs">
                         <thead className="bg-slate-100/80 text-slate-600 font-semibold border-b border-slate-200">
                           <tr>

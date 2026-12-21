@@ -999,26 +999,24 @@ export default function InvoicesPage() {
                       </td>
                       <td className="py-2.5 px-2.5 text-center align-middle">
                         <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                          {/* SEND INVOICE TO PRODUCTION: Rendered when Payment Proof is Uploaded, Verified, or Completed */}
-                          {hasProofOrPaid ? (
-                            !isSentToProd ? (
-                              <button
-                                onClick={() => handleSendToProduction(inv)}
-                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-2xs inline-flex items-center gap-1 cursor-pointer transition shrink-0"
-                                title="Payment proof uploaded! Click to send Invoice to Production"
-                              >
-                                <Factory className="w-3 h-3 shrink-0" />
-                                <span>To Prod</span>
-                              </button>
-                            ) : (
-                              <span
-                                className="px-1.5 py-0.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-bold inline-flex items-center gap-1 shrink-0"
-                                title="Transferred to Production Team"
-                              >
-                                <Check className="w-2.5 h-2.5 text-blue-600 shrink-0" />
-                                <span>In Prod</span>
-                              </span>
-                            )
+                          {/* One-time payment proof upload: hidden once uploaded, paid, or sent to production */}
+                          {isSentToProd ? (
+                            <span
+                              className="px-1.5 py-0.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-bold inline-flex items-center gap-1 shrink-0"
+                              title="Transferred to Production Team"
+                            >
+                              <Check className="w-2.5 h-2.5 text-blue-600 shrink-0" />
+                              <span>In Prod</span>
+                            </span>
+                          ) : hasProofOrPaid ? (
+                            <button
+                              onClick={() => handleSendToProduction(inv)}
+                              className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-2xs inline-flex items-center gap-1 cursor-pointer transition shrink-0"
+                              title="Payment proof uploaded! Click to send Invoice to Production"
+                            >
+                              <Factory className="w-3 h-3 shrink-0" />
+                              <span>To Prod</span>
+                            </button>
                           ) : (
                             <button
                               onClick={() => handleOpenUploadProofModal(inv)}
@@ -1041,7 +1039,7 @@ export default function InvoicesPage() {
                           </button>
 
                           {/* Quick Download / Print PDF (only after payment proof is uploaded) */}
-                          {((inv.paymentProofs && inv.paymentProofs.length > 0) ||
+                          {((inv.paymentProofFiles && inv.paymentProofFiles.length > 0) ||
                             inv.paymentStatus === 'Paid' ||
                             inv.paymentStatus === 'PAID') && (
                             <button
@@ -1354,26 +1352,30 @@ export default function InvoicesPage() {
             cust?.companyName ||
             cust?.name ||
             selectedInvoice.customerName ||
-            'Pathankot Vehicleades pvt. Ltd- Gurdaspur';
+            'NA';
           const consigneeAddress =
             cust?.shippingAddress ||
             cust?.address ||
             selectedInvoice.billingAddress ||
-            'Batala Road , Jeevanwal babri gurdaspur,';
-          const consigneeCity = cust?.city || 'Gurdaspur';
-          const consigneePincode = cust?.pincode || '143521';
-          const consigneeState = cust?.state || 'Punjab';
+            'NA';
+          const consigneeCity = cust?.city || 'NA';
+          const consigneePincode = cust?.pincode || 'NA';
+          const consigneeState = cust?.state || 'NA';
           const consigneeGstin =
-            selectedInvoice.gstNumber ||
-            cust?.gstin ||
-            cust?.gstNumber ||
-            '03AAACP9610Q1Z6';
+            selectedInvoice.gstNumber?.trim() ||
+            cust?.gstin?.trim() ||
+            cust?.gstNumber?.trim() ||
+            'NA';
 
-          let consigneeStateCode = '03';
-          if (consigneeGstin && consigneeGstin.length >= 2 && !isNaN(Number(consigneeGstin.slice(0, 2)))) {
+          let consigneeStateCode = 'NA';
+          if (
+            consigneeGstin !== 'NA' &&
+            consigneeGstin.length >= 2 &&
+            !isNaN(Number(consigneeGstin.slice(0, 2)))
+          ) {
             consigneeStateCode = consigneeGstin.slice(0, 2);
-          } else if (consigneeState) {
-            consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || '03';
+          } else if (consigneeState && consigneeState !== 'NA') {
+            consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || 'NA';
           }
 
           const buyerName = consigneeName;
@@ -1512,7 +1514,7 @@ export default function InvoicesPage() {
                       <span className="hidden sm:inline">Send to Customer</span>
                     </button>
 
-                    {!hasProofOrPaid && (
+                    {!hasProofOrPaid && !isSentToProd && (
                       <button
                         type="button"
                         onClick={() => handleOpenUploadProofModal(selectedInvoice)}
@@ -2130,7 +2132,7 @@ export default function InvoicesPage() {
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPaymentBadge(hasProofOrPaid ? 'Paid' : selectedInvoice.paymentStatus)}`}>
                             {hasProofOrPaid ? 'Paid' : (selectedInvoice.paymentStatus || 'Payment Pending')}
                           </span>
-                          {!hasProofOrPaid ? (
+                          {!hasProofOrPaid && !isSentToProd ? (
                             <button
                               onClick={() => handleOpenUploadProofModal(selectedInvoice)}
                               className="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
@@ -2141,7 +2143,7 @@ export default function InvoicesPage() {
                           ) : (
                             <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Proof Attached & Paid</span>
+                              <span>{isSentToProd && !hasProofOrPaid ? 'View Only (Sent to Production)' : 'Proof Attached & Paid (View Only)'}</span>
                             </span>
                           )}
                         </div>
@@ -2259,7 +2261,9 @@ export default function InvoicesPage() {
                           </div>
                         ) : (
                           <div className="bg-white p-4 rounded-xl border border-dashed border-slate-300 text-center text-slate-500 text-xs">
-                            No payment proof uploaded yet. Click &quot;Upload Payment Proof&quot; to attach payment screenshot, bank receipt, UPI slip, or cheque document.
+                            {isSentToProd
+                              ? 'No payment proof attached. This invoice has already been sent to production (view only).'
+                              : 'No payment proof uploaded yet. Click "Upload Payment Proof" to attach payment screenshot, bank receipt, UPI slip, or cheque document.'}
                           </div>
                         )}
                       </div>

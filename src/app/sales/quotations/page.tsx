@@ -486,7 +486,7 @@ function QuotationsPageContent() {
   const [selectedItemId, setSelectedItemId] = useState('');
   const [itemSearchQuery, setItemSearchQuery] = useState('');
   const [isItemDropdownOpen, setIsItemDropdownOpen] = useState(false);
-  const [inputQuantity, setInputQuantity] = useState<number>('' as any);
+  const [inputQuantity, setInputQuantity] = useState<string>('');
   const [inputRate, setInputRate] = useState(0);
   const [inputDiscount, setInputDiscount] = useState(0);
   const [inputGstPercent, setInputGstPercent] = useState(18);
@@ -558,7 +558,7 @@ function QuotationsPageContent() {
     setSelectedItemId('');
     setItemSearchQuery('');
     setIsItemDropdownOpen(false);
-    setInputQuantity('' as any);
+    setInputQuantity('');
     setInputRate(0);
     setInputDiscount(0);
     setInputGstPercent(18);
@@ -621,7 +621,8 @@ function QuotationsPageContent() {
       alert('Please select a Product or Raw Material.');
       return;
     }
-    if (inputQuantity <= 0) {
+    const qtyNum = inputQuantity === '' ? 0 : Number(inputQuantity);
+    if (isNaN(qtyNum) || qtyNum <= 0) {
       alert('Quantity must be greater than 0.');
       return;
     }
@@ -644,7 +645,7 @@ function QuotationsPageContent() {
       unit = rm.unit || 'PCS';
     }
 
-    const baseAmount = inputRate * inputQuantity;
+    const baseAmount = inputRate * qtyNum;
     const discountVal = (baseAmount * inputDiscount) / 100;
     const taxable = baseAmount - discountVal;
     const gstVal = (taxable * inputGstPercent) / 100;
@@ -658,7 +659,7 @@ function QuotationsPageContent() {
         productName: name,
         sku,
         unit,
-        quantity: inputQuantity,
+        quantity: qtyNum,
         rate: inputRate,
         discount: inputDiscount,
         gstPercent: inputGstPercent,
@@ -670,7 +671,7 @@ function QuotationsPageContent() {
     setSelectedItemId('');
     setItemSearchQuery('');
     setIsItemDropdownOpen(false);
-    setInputQuantity('' as any);
+    setInputQuantity('');
     setInputRate(0);
     setInputDiscount(0);
     setInputGstPercent(18);
@@ -2140,6 +2141,7 @@ function QuotationsPageContent() {
                           setSelectedItemType('PRODUCT');
                           setSelectedItemId('');
                           setInputRate(0);
+                          refreshProductsFromDB();
                         }}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
                           selectedItemType === 'PRODUCT'
@@ -2155,6 +2157,7 @@ function QuotationsPageContent() {
                           setSelectedItemType('RAW_MATERIAL');
                           setSelectedItemId('');
                           setInputRate(0);
+                          refreshRawMaterialsFromDB();
                         }}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
                           selectedItemType === 'RAW_MATERIAL'
@@ -2184,7 +2187,14 @@ function QuotationsPageContent() {
                             setSelectedItemId('');
                             setIsItemDropdownOpen(true);
                           }}
-                          onFocus={() => setIsItemDropdownOpen(true)}
+                          onFocus={() => {
+                            setIsItemDropdownOpen(true);
+                            if (selectedItemType === 'PRODUCT') {
+                              refreshProductsFromDB();
+                            } else {
+                              refreshRawMaterialsFromDB();
+                            }
+                          }}
                           placeholder={
                             selectedItemType === 'PRODUCT'
                               ? 'Search product name, SMPL code, or SKU...'
@@ -2265,12 +2275,16 @@ function QuotationsPageContent() {
                     <div className="sm:col-span-1">
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 text-center">Qty</label>
                       <input
-                        type="number"
-                        min="1"
+                        type="text"
+                        inputMode="decimal"
                         value={inputQuantity}
-                        onChange={(e) => setInputQuantity(Math.max(1, parseInt(e.target.value || '1', 10)))}
-                        onFocus={(e) => e.target.select()}
-                        className="w-full bg-white border border-slate-300 rounded-md py-1.5 px-1.5 text-xs text-center text-slate-900 font-bold font-mono focus:border-blue-600 focus:ring-1 focus:ring-blue-100 shadow-2xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setInputQuantity(val);
+                          }
+                        }}
+                        className="w-full bg-white border border-slate-300 rounded-md py-1.5 px-1.5 text-xs text-center text-slate-900 font-bold font-mono focus:border-blue-600 focus:ring-1 focus:ring-blue-100 shadow-2xs"
                       />
                     </div>
 

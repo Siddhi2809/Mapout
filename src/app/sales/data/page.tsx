@@ -41,11 +41,7 @@ const STATUS_OPTIONS: LeadStatus[] = [
   'Contacted',
   'Interested',
   'Follow-up',
-  'Send Quotation',
-  'Quotation Sent',
   'Converted',
-  'Lost',
-  'Not Contacted',
 ];
 
 // Normalize brand names to unify casing and variations (e.g., 'Ashok Leyland', 'ashok leyland')
@@ -198,14 +194,12 @@ export default function SalesDataPage() {
     }
   };
 
-  // Filter leads: Exclude "Not Contacted" and initial raw "New" leads
-  // Strictly display pipeline data (Contacted, Interested, Follow-up, Converted, etc.)
+  // Filter leads: Exclude "Not Contacted", "New", and "Converted" leads
+  // Converted leads move to the Customers page and are removed from Data
   const pipelineLeads = useMemo(() => {
     return leads.filter((l) => {
-      // Exclude Not Contacted and Converted leads
-      if (l.status === 'Converted') return false;
       const st = (l.status || '').trim();
-      if (!st || st === 'Not Contacted' || st === 'New') {
+      if (!st || st === 'Not Contacted' || st === 'New' || st.toLowerCase() === 'converted') {
         return false;
       }
       return true;
@@ -312,7 +306,7 @@ export default function SalesDataPage() {
 
       return true;
     });
-  }, [pipelineLeads, selectedStatus, selectedSalesperson, searchQuery]);
+  }, [pipelineLeads, selectedStatus, selectedSalesperson, selectedState, selectedBrand, searchQuery]);
 
   // Reset page when filters change
   useEffect(() => {
@@ -329,16 +323,33 @@ export default function SalesDataPage() {
   const handleStatusChange = async (leadId: string, newStatus: LeadStatus) => {
     setIsUpdatingStatus(leadId);
     try {
-      await updateLeadFull(leadId, { status: newStatus });
       if (newStatus === 'Converted') {
-        convertLeadToCustomer(leadId);
+        const res = await convertLeadToCustomer(leadId);
+        if (!res.success) {
+          alert(res.message || 'Failed to convert lead to customer.');
+          return;
+        }
+        // Close detail modal if open because converted lead is removed from Data page
+        if (selectedLead && selectedLead.id === leadId) {
+          setSelectedLead(null);
+        }
+        showToast('Lead converted to Customer and moved to Customers page!');
+        return;
+      }
+
+      const res = await updateLeadFull(leadId, { status: newStatus });
+      if (!res.success) {
+        alert(res.message || 'Failed to update lead status in database.');
+        return;
       }
       // If modal open for this lead, update it
       if (selectedLead && selectedLead.id === leadId) {
         setSelectedLead((prev) => (prev ? { ...prev, status: newStatus } : null));
       }
-    } catch (err) {
+      showToast(`Status updated to "${newStatus}" and saved to database.`);
+    } catch (err: any) {
       console.error('Failed to update lead status:', err);
+      alert(err?.message || 'Failed to update lead status.');
     } finally {
       setIsUpdatingStatus(null);
     }

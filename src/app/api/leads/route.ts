@@ -75,90 +75,56 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const leadNumber = body.leadNumber || `LD-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    const id = body.id || `lead-${Date.now().toString().slice(-4)}`;
+    const randomSuffix = Math.random().toString(36).substring(2, 7);
+    let leadNumber =
+      body.leadNumber ||
+      `LD-${new Date().getFullYear()}-${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 10)}`;
+    const id = body.id || `lead-${Date.now()}-${randomSuffix}`;
 
-    try {
-      const newLead = await prisma.lead.create({
-        data: {
-          id,
-          leadNumber,
-          leadName: body.leadName || body.contactPerson || '',
-          companyName: body.companyName || null,
-          contactPerson: body.contactPerson || null,
-          mobile: body.mobile || null,
-          alternateMobile: body.alternateMobile || null,
-          email: body.email || null,
-          address: body.address || null,
-          city: body.city || null,
-          state: body.state || null,
-          pincode: body.pincode || null,
-          gstin: body.gstin || null,
-          industry: body.industry || null,
-          source: body.source || 'Website',
-          salesperson: body.salesperson || body.assignedUser || null,
-          website: body.website || null,
-          requirement: body.requirement || null,
-          interestedProductId: body.interestedProductId || null,
-          interestedProductName: body.interestedProductName || null,
-          expectedValue: parseFloat(body.expectedValue || 0),
-          assignedUser: body.assignedUser || body.salesperson || 'Sales Team',
-          status: body.status || 'New',
-          contactDate: body.contactDate || null,
-          contactTime: body.contactTime || null,
-          nextFollowUpDate: body.nextFollowUpDate || null,
-          notes: body.notes || null,
-          importId: body.importId || null,
-          convertedCustomerId: body.convertedCustomerId || null,
-        },
-      });
-      return NextResponse.json({ success: true, data: newLead }, { status: 201 });
-    } catch (prismaErr) {
-      // Fallback SQL insert if Prisma Client types are stale
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO "Lead" (
-          "id", "leadNumber", "leadName", "companyName", "contactPerson", "mobile", "alternateMobile",
-          "email", "address", "city", "state", "pincode", "gstin", "industry", "source", "salesperson",
-          "website", "requirement", "interestedProductId", "interestedProductName", "expectedValue",
-          "assignedUser", "status", "contactDate", "contactTime", "nextFollowUpDate", "notes", "importId", "convertedCustomerId",
-          "createdAt", "updatedAt"
-        ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, NOW(), NOW()
-        ) ON CONFLICT ("leadNumber") DO UPDATE SET "updatedAt" = NOW()`,
+    // Ensure leadNumber is unique so inserts never collide silently
+    const existingByNumber = await prisma.lead
+      .findUnique({ where: { leadNumber } })
+      .catch(() => null);
+    if (existingByNumber) {
+      leadNumber = `LD-${new Date().getFullYear()}-${Date.now().toString().slice(-5)}-${randomSuffix}`;
+    }
+
+    const newLead = await prisma.lead.create({
+      data: {
         id,
         leadNumber,
-        body.leadName || null,
-        body.companyName || null,
-        body.contactPerson || null,
-        body.mobile || null,
-        body.alternateMobile || null,
-        body.email || null,
-        body.address || null,
-        body.city || null,
-        body.state || null,
-        body.pincode || null,
-        body.gstin || null,
-        body.industry || null,
-        body.source || 'Website',
-        body.salesperson || body.assignedUser || null,
-        body.website || null,
-        body.requirement || null,
-        body.interestedProductId || null,
-        body.interestedProductName || null,
-        parseFloat(body.expectedValue || 0),
-        body.assignedUser || body.salesperson || 'Sales Team',
-        body.status || 'New',
-        body.contactDate || null,
-        body.contactTime || null,
-        body.nextFollowUpDate || null,
-        body.notes || null,
-        body.importId || null,
-        body.convertedCustomerId || null
-      );
-      const rows: any[] = await prisma.$queryRawUnsafe(`SELECT * FROM "Lead" WHERE id = $1`, id);
-      return NextResponse.json({ success: true, data: rows[0] || { id, ...body, leadNumber } }, { status: 201 });
-    }
+        leadName: body.leadName || body.contactPerson || '',
+        companyName: body.companyName || null,
+        contactPerson: body.contactPerson || null,
+        mobile: body.mobile || null,
+        alternateMobile: body.alternateMobile || null,
+        email: body.email || null,
+        address: body.address || null,
+        city: body.city || null,
+        state: body.state || null,
+        pincode: body.pincode || null,
+        gstin: body.gstin || null,
+        industry: body.industry || null,
+        source: body.source || 'Website',
+        salesperson: body.salesperson || body.assignedUser || null,
+        website: body.website || null,
+        requirement: body.requirement || null,
+        interestedProductId: body.interestedProductId || null,
+        interestedProductName: body.interestedProductName || null,
+        expectedValue: parseFloat(body.expectedValue || 0) || 0,
+        assignedUser: body.assignedUser || body.salesperson || 'Sales Team',
+        status: body.status || 'New',
+        contactDate: body.contactDate || null,
+        contactTime: body.contactTime || null,
+        nextFollowUpDate: body.nextFollowUpDate || null,
+        notes: body.notes || null,
+        importId: body.importId || null,
+        convertedCustomerId: body.convertedCustomerId || null,
+      },
+    });
+    return NextResponse.json({ success: true, data: newLead }, { status: 201 });
   } catch (error: any) {
+    console.error('Lead POST error:', error);
     return NextResponse.json(
       { success: false, message: error.message || 'Failed to create lead' },
       { status: 400 }

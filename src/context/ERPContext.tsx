@@ -180,7 +180,7 @@ interface ERPContextType {
 
   createLeadFull: (lead: Omit<Lead, 'id' | 'leadNumber' | 'createdAt'>) => Promise<{ success: boolean; message?: string; data?: any }>;
   updateLeadFull: (id: string, lead: Partial<Lead>) => Promise<{ success: boolean; message?: string; data?: any }>;
-  convertLeadToCustomer: (leadId: string) => { success: boolean; message?: string; customerId?: string };
+  convertLeadToCustomer: (leadId: string) => Promise<{ success: boolean; message?: string; customerId?: string }>;
   deleteLead: (id: string) => Promise<{ success: boolean; message?: string }>;
   clearAllLeads: () => Promise<{ success: boolean; message?: string }>;
   leadImportHistories: LeadImportHistory[];
@@ -1451,8 +1451,9 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const createLeadFull = async (lead: Omit<Lead, 'id' | 'leadNumber' | 'createdAt'>): Promise<{ success: boolean; message?: string; data?: any }> => {
     const year = new Date().getFullYear();
-    const leadNumber = `LD-${year}-${Math.floor(100 + Math.random() * 900)}`;
-    const newId = `lead-${Date.now().toString().slice(-4)}`;
+    const rand = Math.random().toString(36).substring(2, 6);
+    const leadNumber = `LD-${year}-${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 10)}`;
+    const newId = `lead-${Date.now()}-${rand}`;
     const newLead: Lead = {
       ...lead,
       id: newId,
@@ -1461,10 +1462,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setLeads((prev) => [newLead, ...prev]);
 
-    if (newLead.status && newLead.status !== 'New') {
-      handleLeadStatusAutomation(newLead, newLead.status);
-    }
-
     try {
       const res = await fetch('/api/leads', {
         method: 'POST',
@@ -1472,36 +1469,35 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         body: JSON.stringify(newLead),
       });
       const data = await res.json().catch(() => null);
-      if (data?.success && data?.data) {
-        const persisted = data.data;
-        setLeads((prev) =>
-          prev.map((l) =>
-            l.id === newId || l.leadNumber === leadNumber
-              ? { ...l, ...persisted, id: persisted.id || l.id }
-              : l
-          )
-        );
-        return { success: true, data: persisted };
+      if (!res.ok || !data?.success || !data?.data) {
+        setLeads((prev) => prev.filter((l) => l.id !== newId));
+        return {
+          success: false,
+          message: data?.message || 'Failed to save lead to database.',
+        };
       }
-    } catch (err) {
-      console.warn('Sync lead create error:', err);
+      const persisted = data.data;
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === newId || l.leadNumber === leadNumber
+            ? { ...l, ...persisted, id: persisted.id || l.id }
+            : l
+        )
+      );
+      if (persisted.status && persisted.status !== 'New') {
+        handleLeadStatusAutomation(persisted, persisted.status);
+      }
+      return { success: true, data: persisted };
+    } catch (err: any) {
+      setLeads((prev) => prev.filter((l) => l.id !== newId));
+      console.error('Sync lead create error:', err);
+      return { success: false, message: err?.message || 'Network error saving lead to database.' };
     }
-    return { success: true, data: newLead };
   };
 
   const updateLeadFull = async (id: string, updated: Partial<Lead>): Promise<{ success: boolean; message?: string; data?: any }> => {
-    let currentLead: Lead | undefined;
-    setLeads((prev) => {
-      const match = prev.find((l) => l.id === id || l.leadNumber === id);
-      if (match) {
-        currentLead = { ...match, ...updated };
-      }
-      return prev.map((l) => (l.id === id || (match && l.id === match.id) ? { ...l, ...updated } : l));
-    });
-
-    if (currentLead && updated.status) {
-      handleLeadStatusAutomation(currentLead, updated.status);
-    }
+    const match = leads.find((l) => l.id === id || l.leadNumber === id);
+    const currentLead = match ? { ...match, ...updated } : undefined;
 
     try {
       const payload = {
@@ -1516,25 +1512,34 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => null);
-      if (data?.success && data?.data) {
-        const persisted = data.data;
-        setLeads((prev) =>
-          prev.map((l) =>
-            l.id === id || l.leadNumber === payload.leadNumber || l.id === persisted.id
-              ? { ...l, ...persisted }
-              : l
-          )
-        );
-        return { success: true, data: persisted };
+      if (!res.ok || !data?.success || !data?.data) {
+        return {
+          success: false,
+          message: data?.message || 'Failed to update lead in database.',
+        };
       }
-    } catch (err) {
-      console.warn('Sync lead update error:', err);
+      const persisted = data.data;
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === id || l.leadNumber === payload.leadNumber || l.id === persisted.id
+            ? { ...l, ...persisted }
+            : l
+        )
+      );
+      if (updated.status) {
+        handleLeadStatusAutomation(persisted, updated.status);
+      }
+      return { success: true, data: persisted };
+    } catch (err: any) {
+      console.error('Sync lead update error:', err);
+      return { success: false, message: err?.message || 'Network error updating lead in database.' };
     }
-    return { success: true };
   };
 
-  const convertLeadToCustomer = (leadId: string) => {
-    const targetLead = leads.find((l) => l.id === leadId);
+  const convertLeadToCustomer = async (
+    leadId: string
+  ): Promise<{ success: boolean; message?: string; customerId?: string }> => {
+    const targetLead = leads.find((l) => l.id === leadId || l.leadNumber === leadId);
     if (!targetLead) return { success: false, message: 'Lead not found.' };
 
     const targetMobile = (targetLead.mobile || '').trim();
@@ -1562,69 +1567,103 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     let customerId = existingCust?.id;
 
-    if (!existingCust) {
-      const code = generateEntityCode('CUSTOMER');
-      const newCustId = `cust-${Date.now().toString().slice(-4)}`;
-      const newCustomer: Customer = {
-        id: newCustId,
-        customerNumber: code,
-        customerCode: code,
-        name: targetLead.leadName || targetLead.companyName || 'Valued Customer',
-        companyName: targetLead.companyName || targetLead.leadName || 'Company',
-        customerType: 'Distributor',
-        contactPerson: targetLead.contactPerson || targetLead.leadName || 'Contact Person',
-        mobile: targetLead.mobile || '',
-        alternateMobile: targetLead.alternateMobile || '',
-        email: targetLead.email || '',
-        address: targetLead.address || 'Converted from Lead',
-        city: targetLead.city || 'City',
-        state: targetLead.state || 'State',
-        pincode: targetLead.pincode || '000000',
-        country: 'India',
-        category: targetLead.industry || 'Distributor',
-        gstin: targetLead.gstin || '',
-        gstNumber: targetLead.gstin || '',
-        paymentTerms: 'Net 30 Days',
-        creditLimit: 100000,
-        assignedSalesUser: targetLead.salesperson || targetLead.assignedUser,
-        totalOrders: 0,
-        totalSales: 0,
-        totalPaid: 0,
-        totalOutstanding: 0,
-        status: 'ACTIVE',
-        convertedFromLeadId: leadId,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      setCustomers((prev) => [newCustomer, ...prev]);
-      recordEntityCodeCreated('CUSTOMER', code);
-      customerId = newCustId;
-      fetch('/api/customers', {
-        method: 'POST',
+    try {
+      if (!existingCust) {
+        const code = generateEntityCode('CUSTOMER');
+        const newCustomerPayload: Omit<Customer, 'id'> = {
+          customerNumber: code,
+          customerCode: code,
+          name: targetLead.leadName || targetLead.companyName || 'Valued Customer',
+          companyName: targetLead.companyName || targetLead.leadName || 'Company',
+          customerType: 'Distributor',
+          contactPerson: targetLead.contactPerson || targetLead.leadName || 'Contact Person',
+          mobile: targetLead.mobile || '',
+          alternateMobile: targetLead.alternateMobile || '',
+          email: targetLead.email || '',
+          address: targetLead.address || '',
+          city: targetLead.city || '',
+          state: targetLead.state || '',
+          pincode: targetLead.pincode || '',
+          country: 'India',
+          category: targetLead.industry || 'Distributor',
+          gstin: targetLead.gstin || '',
+          gstNumber: targetLead.gstin || '',
+          paymentTerms: 'Net 30 Days',
+          creditLimit: 100000,
+          assignedSalesUser: targetLead.salesperson || targetLead.assignedUser || '',
+          totalOrders: 0,
+          totalSales: 0,
+          totalPaid: 0,
+          totalOutstanding: 0,
+          status: 'ACTIVE',
+          convertedFromLeadId: targetLead.id,
+          createdAt: new Date().toISOString().split('T')[0],
+        };
+
+        const custRes = await fetch('/api/customers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newCustomerPayload),
+        });
+        const custData = await custRes.json().catch(() => null);
+        if (!custRes.ok || !custData?.success || !custData?.data) {
+          return {
+            success: false,
+            message: custData?.message || 'Failed to save converted customer to database.',
+          };
+        }
+        const savedCustomer: Customer = {
+          ...newCustomerPayload,
+          ...custData.data,
+          customerNumber: custData.data.customerCode || code,
+          gstin: custData.data.gstNumber || targetLead.gstin || '',
+        };
+        customerId = savedCustomer.id;
+        recordEntityCodeCreated('CUSTOMER', savedCustomer.customerCode || code);
+        setCustomers((prev) => [savedCustomer, ...prev]);
+      }
+
+      // Persist Lead status = Converted in DB so it is removed from Data page permanently
+      const leadRes = await fetch('/api/leads', {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newCustomer),
-      }).catch((e) => console.warn('Sync customer error:', e));
+        body: JSON.stringify({
+          id: targetLead.id,
+          leadNumber: targetLead.leadNumber,
+          status: 'Converted',
+          convertedCustomerId: customerId,
+        }),
+      });
+      const leadData = await leadRes.json().catch(() => null);
+      if (!leadRes.ok || !leadData?.success) {
+        return {
+          success: false,
+          message: leadData?.message || 'Customer saved, but failed to mark lead as Converted in database.',
+        };
+      }
+
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === targetLead.id
+            ? { ...l, ...(leadData.data || {}), status: 'Converted', convertedCustomerId: customerId }
+            : l
+        )
+      );
+
+      // Preserve follow-up history
+      setFollowUps((prev) =>
+        prev.map((f) =>
+          f.leadOrCustomerId === targetLead.id && f.type === 'Lead'
+            ? { ...f, convertedCustomerId: customerId }
+            : f
+        )
+      );
+
+      return { success: true, customerId };
+    } catch (err: any) {
+      console.error('Convert lead to customer error:', err);
+      return { success: false, message: err?.message || 'Network error converting lead to customer.' };
     }
-
-    // Update Lead status to Converted and preserve link
-    setLeads((prev) =>
-      prev.map((l) => (l.id === leadId ? { ...l, status: 'Converted', convertedCustomerId: customerId } : l))
-    );
-    fetch('/api/leads', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: leadId, status: 'Converted', convertedCustomerId: customerId }),
-    }).catch((e) => console.warn('Sync lead convert error:', e));
-
-    // Preserve follow-up history: link customer ID to all existing lead follow-ups
-    setFollowUps((prev) =>
-      prev.map((f) =>
-        f.leadOrCustomerId === leadId && f.type === 'Lead'
-          ? { ...f, convertedCustomerId: customerId }
-          : f
-      )
-    );
-
-    return { success: true, customerId };
   };
 
   const deleteLead = async (id: string): Promise<{ success: boolean; message?: string }> => {
@@ -2243,12 +2282,25 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
 
-    // Persist to DB
+    // Persist to DB and replace local ID with DB record ID
     fetch('/api/invoices', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newInvoice),
-    }).catch((err) => console.warn('Failed to sync Invoice to DB:', err));
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (resData?.success && resData.data?.id) {
+          setInvoices((prev) =>
+            prev.map((inv) =>
+              inv.invoiceNumber === newInvoice.invoiceNumber
+                ? { ...inv, ...resData.data }
+                : inv
+            )
+          );
+        }
+      })
+      .catch((err) => console.warn('Failed to sync Invoice to DB:', err));
 
     fetch('/api/quotations', {
       method: 'PUT',
@@ -2540,6 +2592,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         id: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
         salesOrderId: targetSalesOrder.id,
         salesOrderNumber: targetSalesOrder.orderNumber,
         productionStatus: 'Sent to Production',
@@ -2581,13 +2634,18 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateInvoiceStatus = (invoiceId: string, invoiceStatus: string) => {
+    const targetInv = invoices.find((i) => i.id === invoiceId);
     setInvoices((prev) =>
       prev.map((i) => (i.id === invoiceId ? { ...i, invoiceStatus } : i))
     );
     fetch('/api/invoices', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: invoiceId, invoiceStatus }),
+      body: JSON.stringify({
+        id: invoiceId,
+        invoiceNumber: targetInv?.invoiceNumber,
+        invoiceStatus,
+      }),
     }).catch(() => null);
     return { success: true };
   };
@@ -3945,6 +4003,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: invoice.id,
+          invoiceNumber: invoice.invoiceNumber,
           paidAmount: effectivePaidAmount,
           outstandingAmount: 0,
           paymentStatus: 'Paid',
@@ -5534,9 +5593,9 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshProductsFromDB = async (): Promise<ProductMaster[]> => {
     try {
-      const res = await fetch('/api/products');
+      const res = await fetch(`/api/products?_t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (data?.success && Array.isArray(data.data) && data.data.length > 0) {
+      if (data?.success && Array.isArray(data.data)) {
         setProducts(data.data);
         return data.data;
       }
@@ -5548,9 +5607,9 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshRawMaterialsFromDB = async (): Promise<RawMaterial[]> => {
     try {
-      const res = await fetch('/api/raw-materials');
+      const res = await fetch(`/api/raw-materials?_t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (data?.success && Array.isArray(data.data) && data.data.length > 0) {
+      if (data?.success && Array.isArray(data.data)) {
         setRawMaterials(data.data);
         return data.data;
       }

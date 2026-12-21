@@ -60,6 +60,7 @@ export default function CustomersPage() {
   } = useERP();
 
   useEffect(() => {
+    refreshCustomersFromDB();
     refreshQuotationsFromDB();
   }, []);
 

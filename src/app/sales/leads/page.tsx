@@ -422,13 +422,21 @@ export default function LeadsPage() {
     };
 
     if (editingLead) {
-      await updateLeadFull(editingLead.id, {
+      const res = await updateLeadFull(editingLead.id, {
         leadNumber: editingLead.leadNumber,
         ...leadPayload,
       });
+      if (!res.success) {
+        alert(res.message || 'Failed to update lead in database.');
+        return;
+      }
       showToast(`Lead "${formLeadName}" updated and saved to database.`);
     } else {
-      await createLeadFull(leadPayload);
+      const res = await createLeadFull(leadPayload);
+      if (!res.success) {
+        alert(res.message || 'Failed to save lead to database.');
+        return;
+      }
       showToast(`New Lead "${formLeadName}" created and saved to database.`);
     }
 
@@ -510,14 +518,14 @@ export default function LeadsPage() {
   };
 
   // Convert Lead to Customer
-  const handleConvertLead = (l: Lead) => {
+  const handleConvertLead = async (l: Lead) => {
     const leadDisplayName = l.companyName || l.leadName;
     if (confirm(`Convert lead "${leadDisplayName}" into an active CRM customer account?\nExisting matching customer records will be linked without creating duplicates.`)) {
-      const res = convertLeadToCustomer(l.id);
+      const res = await convertLeadToCustomer(l.id);
       if (res.success) {
         showToast(`Lead "${leadDisplayName}" successfully converted to Customer account!`);
       } else {
-        alert(res.message);
+        alert(res.message || 'Failed to convert lead to customer.');
       }
     }
   };

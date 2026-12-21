@@ -242,26 +242,30 @@ export default function AdminInvoicesPage() {
           cust?.companyName ||
           cust?.name ||
           selectedInvoice.customerName ||
-          'Pathankot Vehicleades pvt. Ltd- Gurdaspur';
+          'NA';
         const consigneeAddress =
           cust?.shippingAddress ||
           cust?.address ||
           selectedInvoice.billingAddress ||
-          'Batala Road , Jeevanwal babri gurdaspur,';
-        const consigneeCity = cust?.city || 'Gurdaspur';
-        const consigneePincode = cust?.pincode || '143521';
-        const consigneeState = cust?.state || 'Punjab';
+          'NA';
+        const consigneeCity = cust?.city || 'NA';
+        const consigneePincode = cust?.pincode || 'NA';
+        const consigneeState = cust?.state || 'NA';
         const consigneeGstin =
-          selectedInvoice.gstNumber ||
-          cust?.gstin ||
-          cust?.gstNumber ||
-          '03AAACP9610Q1Z6';
+          selectedInvoice.gstNumber?.trim() ||
+          cust?.gstin?.trim() ||
+          cust?.gstNumber?.trim() ||
+          'NA';
 
-        let consigneeStateCode = '03';
-        if (consigneeGstin && consigneeGstin.length >= 2 && !isNaN(Number(consigneeGstin.slice(0, 2)))) {
+        let consigneeStateCode = 'NA';
+        if (
+          consigneeGstin !== 'NA' &&
+          consigneeGstin.length >= 2 &&
+          !isNaN(Number(consigneeGstin.slice(0, 2)))
+        ) {
           consigneeStateCode = consigneeGstin.slice(0, 2);
-        } else if (consigneeState) {
-          consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || '03';
+        } else if (consigneeState && consigneeState !== 'NA') {
+          consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || 'NA';
         }
 
         const buyerName = consigneeName;
