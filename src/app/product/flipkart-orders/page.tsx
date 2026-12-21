@@ -21,8 +21,8 @@ import {
 
 interface OrderLineDraft {
   productId: string;
-  quantity: number;
-  unitPrice: number;
+  quantity: string | number;
+  unitPrice: string | number;
 }
 
 export default function FlipkartSaleOrdersPage() {
@@ -46,7 +46,7 @@ export default function FlipkartSaleOrdersPage() {
   const [shippingDetails, setShippingDetails] = useState('');
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<OrderLineDraft[]>([
-    { productId: '', quantity: '' as any, unitPrice: '' as any },
+    { productId: '', quantity: '', unitPrice: '' },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export default function FlipkartSaleOrdersPage() {
     setPaymentMode('Prepaid');
     setShippingDetails('');
     setNotes('');
-    setLines([{ productId: '', quantity: '' as any, unitPrice: '' as any }]);
+    setLines([{ productId: '', quantity: '', unitPrice: '' }]);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -115,7 +115,7 @@ export default function FlipkartSaleOrdersPage() {
   };
 
   const addLine = () => {
-    setLines((prev) => [...prev, { productId: '', quantity: 1, unitPrice: 0 }]);
+    setLines((prev) => [...prev, { productId: '', quantity: '', unitPrice: '' }]);
   };
 
   const removeLine = (index: number) => {
@@ -127,7 +127,7 @@ export default function FlipkartSaleOrdersPage() {
     e.preventDefault();
     setFormError(null);
 
-    const validLines = lines.filter((l) => l.productId && l.quantity > 0);
+    const validLines = lines.filter((l) => l.productId && Number(l.quantity) > 0);
     if (validLines.length === 0) {
       setFormError('Please select at least one product with quantity greater than 0.');
       return;
@@ -447,25 +447,30 @@ export default function FlipkartSaleOrdersPage() {
                       </div>
                       <div className="col-span-2">
                         <input
-                          type="number"
-                          min={1}
-                          value={line.quantity || ''}
-                          onChange={(e) =>
-                            handleLineChange(index, 'quantity', e.target.value === '' ? ('' as any) : Number(e.target.value))
-                          }
+                          type="text"
+                          inputMode="decimal"
+                          value={line.quantity}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              handleLineChange(index, 'quantity', val);
+                            }
+                          }}
                           placeholder="Qty"
                           className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
                       </div>
                       <div className="col-span-3">
                         <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={line.unitPrice || ''}
-                          onChange={(e) =>
-                            handleLineChange(index, 'unitPrice', e.target.value === '' ? ('' as any) : Number(e.target.value))
-                          }
+                          type="text"
+                          inputMode="decimal"
+                          value={line.unitPrice}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              handleLineChange(index, 'unitPrice', val);
+                            }
+                          }}
                           placeholder="Price (₹)"
                           className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />

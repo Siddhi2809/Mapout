@@ -169,32 +169,8 @@ export async function POST(request: Request) {
       },
     }).catch(() => null);
 
-    // Save Raw Material Component Quantities as BOM in DB
+    // Deduct used raw materials from raw material inventory (BOM is created manually)
     if (Array.isArray(rmQuantities) && rmQuantities.length > 0) {
-      const bomNumber = `BOM-${newProduct.sku || newProduct.productCode}-${Date.now().toString().slice(-4)}`;
-      await prisma.bOM.create({
-        data: {
-          bomNumber,
-          productId: newProduct.id,
-          productName: newProduct.name,
-          version: 1,
-          status: 'Active',
-          createdDate: new Date().toISOString().split('T')[0],
-          createdBy: 'Admin',
-          items: {
-            create: rmQuantities.map((rmq: any) => ({
-              rawMaterialId: rmq.rawMaterialId,
-              rawMaterialName: rmq.rawMaterialName,
-              sku: rmq.sku || '',
-              unit: rmq.unit || 'PCS',
-              quantity: Number(rmq.quantityUsed || 1),
-              wastagePercent: Number(rmq.wastagePercent || 0),
-              notes: rmq.notes || '',
-            })),
-          },
-        },
-      });
-
       // Deduct used raw materials from raw material inventory (deduct ONLY the used amount, e.g. 5 or 20)
       for (const rmq of rmQuantities) {
         const usedAmount = Number(rmq.quantityUsed || 0);
@@ -387,68 +363,9 @@ export async function PUT(request: Request) {
       }).catch(() => null);
     }
 
-    // Handle Raw Material Quantities / BOM updates
+    // Handle Raw Material Quantities stock adjustment (BOM is created/updated manually)
     if (Array.isArray(rmQuantities)) {
-      const existingBOM = await prisma.bOM.findFirst({
-        where: {
-          OR: [
-            { productId: existing.id },
-            ...(existing.productCode ? [{ productId: existing.productCode }] : []),
-            ...(existing.sku ? [{ productId: existing.sku }] : []),
-            { productName: existing.name },
-          ],
-        },
-        include: { items: true },
-      });
-
       if (rmQuantities.length > 0) {
-        if (existingBOM) {
-          await prisma.bOMItem.deleteMany({
-            where: { bomId: existingBOM.id },
-          });
-          await prisma.bOM.update({
-            where: { id: existingBOM.id },
-            data: {
-              status: 'Active',
-              items: {
-                create: rmQuantities.map((rmq: any) => ({
-                  rawMaterialId: rmq.rawMaterialId,
-                  rawMaterialName: rmq.rawMaterialName,
-                  sku: rmq.sku || '',
-                  unit: rmq.unit || 'PCS',
-                  quantity: Number(rmq.quantityUsed || 1),
-                  wastagePercent: Number(rmq.wastagePercent || 0),
-                  notes: rmq.notes || '',
-                })),
-              },
-            },
-          });
-        } else {
-          const bomNumber = `BOM-${existing.sku || existing.productCode}-${Date.now().toString().slice(-4)}`;
-          await prisma.bOM.create({
-            data: {
-              bomNumber,
-              productId: existing.id,
-              productName: existing.name,
-              version: 1,
-              status: 'Active',
-              createdDate: new Date().toISOString().split('T')[0],
-              createdBy: 'Admin',
-              items: {
-                create: rmQuantities.map((rmq: any) => ({
-                  rawMaterialId: rmq.rawMaterialId,
-                  rawMaterialName: rmq.rawMaterialName,
-                  sku: rmq.sku || '',
-                  unit: rmq.unit || 'PCS',
-                  quantity: Number(rmq.quantityUsed || 1),
-                  wastagePercent: Number(rmq.wastagePercent || 0),
-                  notes: rmq.notes || '',
-                })),
-              },
-            },
-          });
-        }
-
         // Adjust raw material stock based on difference (delta) in quantityUsed (only minus used amount)
         let prevQuantities: any[] = [];
         try {

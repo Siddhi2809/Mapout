@@ -40,7 +40,7 @@ function PaymentsContent() {
   const today = new Date().toISOString().split('T')[0];
   const [selectedSupplierId, setSelectedSupplierId] = useState(suppliers[0]?.id || '');
   const [billPoNumber, setBillPoNumber] = useState('');
-  const [amount, setAmount] = useState<number>(0);
+  const [amount, setAmount] = useState<string>('');
   const [paymentDate, setPaymentDate] = useState(today);
   const [paymentMode, setPaymentMode] = useState<SupplierPayment['paymentMode']>('Bank Transfer');
   const [referenceNumber, setReferenceNumber] = useState('');
@@ -65,10 +65,10 @@ function PaymentsContent() {
     [suppliers, selectedSupplierId]
   );
 
-  // When supplier changes, update default amount to their current outstanding balance!
+  // When supplier changes, update default PO/bill reference and keep amount empty
   useEffect(() => {
     if (selectedSupplier) {
-      setAmount(selectedSupplier.totalOutstanding);
+      setAmount('');
       const supplierPOs = purchaseOrders.filter((p) => p.supplierId === selectedSupplier.id);
       if (supplierPOs.length > 0) {
         setBillPoNumber(supplierPOs[0].poNumber);
@@ -97,7 +97,8 @@ function PaymentsContent() {
       setFormError('Please select a supplier.');
       return;
     }
-    if (amount <= 0) {
+    const amountNum = amount === '' ? 0 : Number(amount);
+    if (isNaN(amountNum) || amountNum <= 0) {
       setFormError('Payment amount must be greater than ₹0.');
       return;
     }
@@ -114,7 +115,7 @@ function PaymentsContent() {
         supplierId: supplier.id,
         supplierName: supplier.name,
         billPoNumber: billPoNumber || 'General Bill',
-        amount,
+        amount: amountNum,
         paymentDate,
         paymentMode,
         referenceNumber,
@@ -127,11 +128,12 @@ function PaymentsContent() {
 
     if (result.success) {
       showToast(
-        `Payment of ₹${amount.toLocaleString(
+        `Payment of ₹${amountNum.toLocaleString(
           'en-IN'
         )} recorded for ${supplier.name}. Supplier outstanding updated!`
       );
       setIsAddModalOpen(false);
+      setAmount('');
       setReferenceNumber('');
       setNotes('');
     } else {
@@ -318,10 +320,15 @@ function PaymentsContent() {
                       Payment Amount (₹) <span className="text-rose-600">*</span>
                     </label>
                     <input
-                      type="number"
-                      min={1}
+                      type="text"
+                      inputMode="decimal"
                       value={amount}
-                      onChange={(e) => setAmount(Number(e.target.value))}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                          setAmount(val);
+                        }
+                      }}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-rose-500 focus:bg-white transition"
                     />
                   </div>
@@ -367,7 +374,7 @@ function PaymentsContent() {
                   />
                 </div>
 
-                {selectedSupplier && amount > selectedSupplier.totalOutstanding && (
+                {selectedSupplier && Number(amount) > selectedSupplier.totalOutstanding && (
                   <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 font-medium">
                     <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>Payment amount exceeds current supplier outstanding.</span>

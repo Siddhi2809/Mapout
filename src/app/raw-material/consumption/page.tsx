@@ -39,7 +39,7 @@ export default function MaterialConsumptionPage() {
   const [selectedMaterialId, setSelectedMaterialId] = useState(rawMaterials[0]?.id || '');
   const [selectedProdOrderId, setSelectedProdOrderId] = useState('');
   const [customOrderRef, setCustomOrderRef] = useState('');
-  const [quantity, setQuantity] = useState<number>(10);
+  const [quantity, setQuantity] = useState<string>('');
   const [date, setDate] = useState(today);
   const [userName, setUserName] = useState('Production Engineer');
   const [notes, setNotes] = useState('');
@@ -76,7 +76,8 @@ export default function MaterialConsumptionPage() {
       setFormError('Please select a Raw Material.');
       return;
     }
-    if (quantity <= 0) {
+    const quantityNum = quantity === '' ? 0 : Number(quantity);
+    if (isNaN(quantityNum) || quantityNum <= 0) {
       setFormError('Consumption quantity must be greater than 0.');
       return;
     }
@@ -91,7 +92,7 @@ export default function MaterialConsumptionPage() {
         rawMaterialId: rm.id,
         rawMaterialName: rm.name,
         sku: rm.sku,
-        quantity,
+        quantity: quantityNum,
         unit: rm.unit,
         productionOrderId: prodOrderRef,
         date,
@@ -103,12 +104,12 @@ export default function MaterialConsumptionPage() {
 
     if (result.success) {
       showToast(
-        `Issued ${quantity} ${rm.unit} of ${rm.name}. Stock decreased from ${rm.currentStock} to ${
-          rm.currentStock - quantity
+        `Issued ${quantityNum} ${rm.unit} of ${rm.name}. Stock decreased from ${rm.currentStock} to ${
+          rm.currentStock - quantityNum
         } ${rm.unit}.`
       );
       setIsAddModalOpen(false);
-      setQuantity(10);
+      setQuantity('');
       setNotes('');
     } else {
       setFormError(result.message || 'Failed to record consumption.');
@@ -280,10 +281,15 @@ export default function MaterialConsumptionPage() {
                     </label>
                     <div className="flex items-center gap-2">
                       <input
-                        type="number"
-                        min={1}
+                        type="text"
+                        inputMode="decimal"
                         value={quantity}
-                        onChange={(e) => setQuantity(Number(e.target.value))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setQuantity(val);
+                          }
+                        }}
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:bg-white transition"
                       />
                       <span className="text-xs font-mono text-slate-600 font-bold">
@@ -353,7 +359,7 @@ export default function MaterialConsumptionPage() {
                 </div>
 
                 {/* Insufficient Stock Check Warning */}
-                {selectedMaterial && quantity > selectedMaterial.currentStock && (
+                {selectedMaterial && Number(quantity) > selectedMaterial.currentStock && (
                   <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between font-medium">
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />

@@ -45,17 +45,17 @@ export default function ReturnsPage() {
   const [formCustomerName, setFormCustomerName] = useState('');
   const [formInvoice, setFormInvoice] = useState('INV-2026-101');
   const [formProductId, setFormProductId] = useState('');
-  const [formQuantity, setFormQuantity] = useState('1');
-  const [formReturnedQuantity, setFormReturnedQuantity] = useState('1');
-  const [formReplacementQuantity, setFormReplacementQuantity] = useState('0');
+  const [formQuantity, setFormQuantity] = useState('');
+  const [formReturnedQuantity, setFormReturnedQuantity] = useState('');
+  const [formReplacementQuantity, setFormReplacementQuantity] = useState('');
   const [formReason, setFormReason] = useState('Signal connection error');
   const [formClaimType, setFormClaimType] = useState<'Defective' | 'Wrong Product' | 'Warranty' | 'Transit Damage' | 'Other'>('Defective');
 
   // Inspection & Lifecycle Form State
   const [inspectStatus, setInspectStatus] = useState<ProductReturn['status']>('Under Inspection');
   const [inspectClaimType, setInspectClaimType] = useState<string>('Defective');
-  const [inspectReturnedQty, setInspectReturnedQty] = useState<string>('1');
-  const [inspectReplacementQty, setInspectReplacementQty] = useState<string>('0');
+  const [inspectReturnedQty, setInspectReturnedQty] = useState<string>('');
+  const [inspectReplacementQty, setInspectReplacementQty] = useState<string>('');
   const [inspectRepairStatus, setInspectRepairStatus] = useState<string>('Under Bench Inspection');
   const [inspectDefect, setInspectDefect] = useState('');
   const [inspectNotes, setInspectNotes] = useState('');
@@ -83,9 +83,9 @@ export default function ReturnsPage() {
   const handleOpenCreateModal = () => {
     if (products.length > 0) setFormProductId(products[0].id);
     if (customers.length > 0) setFormCustomerName(customers[0].companyName);
-    setFormQuantity('1');
-    setFormReturnedQuantity('1');
-    setFormReplacementQuantity('0');
+    setFormQuantity('');
+    setFormReturnedQuantity('');
+    setFormReplacementQuantity('');
     setFormReason('Signal connection error');
     setFormClaimType('Defective');
     setIsCreateModalOpen(true);
@@ -342,30 +342,45 @@ export default function ReturnsPage() {
                   <div>
                     <label className="block text-slate-700 mb-1 font-semibold">Order Quantity</label>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={formQuantity}
-                      onChange={(e) => setFormQuantity(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setFormQuantity(val);
+                        }
+                      }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
                     />
                   </div>
                   <div>
                     <label className="block text-slate-700 mb-1 font-semibold">Returned Quantity *</label>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={formReturnedQuantity}
-                      onChange={(e) => setFormReturnedQuantity(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setFormReturnedQuantity(val);
+                        }
+                      }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-rose-700 focus:outline-none focus:border-blue-500 focus:bg-white"
                     />
                   </div>
                   <div>
                     <label className="block text-slate-700 mb-1 font-semibold">Replacement Qty</label>
                     <input
-                      type="number"
-                      min="0"
+                      type="text"
+                      inputMode="numeric"
                       value={formReplacementQuantity}
-                      onChange={(e) => setFormReplacementQuantity(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setFormReplacementQuantity(val);
+                        }
+                      }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-700 focus:outline-none focus:border-blue-500 focus:bg-white"
                     />
                   </div>
@@ -504,20 +519,30 @@ export default function ReturnsPage() {
                   <div>
                     <label className="block text-slate-700 mb-1 font-semibold">Returned Quantity *</label>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={inspectReturnedQty}
-                      onChange={(e) => setInspectReturnedQty(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setInspectReturnedQty(val);
+                        }
+                      }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-rose-700 focus:outline-none focus:border-blue-500 focus:bg-white"
                     />
                   </div>
                   <div>
                     <label className="block text-slate-700 mb-1 font-semibold">Replacement Quantity</label>
                     <input
-                      type="number"
-                      min="0"
+                      type="text"
+                      inputMode="numeric"
                       value={inspectReplacementQty}
-                      onChange={(e) => setInspectReplacementQty(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setInspectReplacementQty(val);
+                        }
+                      }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-700 focus:outline-none focus:border-blue-500 focus:bg-white"
                     />
                   </div>

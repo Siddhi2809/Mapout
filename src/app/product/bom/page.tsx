@@ -28,13 +28,16 @@ export default function BOMPage() {
     rawMaterials,
     addBOM,
     updateBOM,
+    deleteBOM,
+    refreshBOMsFromDB,
     createNewBOMVersion,
     refreshProductsFromDB,
     refreshRawMaterialsFromDB,
   } = useERP();
 
-  // Fetch latest products and raw materials from database on load
+  // Fetch latest BOMs, products, and raw materials from database on load
   React.useEffect(() => {
+    refreshBOMsFromDB();
     refreshProductsFromDB();
     refreshRawMaterialsFromDB();
   }, []);
@@ -48,17 +51,20 @@ export default function BOMPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedBOM, setSelectedBOM] = useState<BOM | null>(null);
+  const [deletingBOM, setDeletingBOM] = useState<BOM | null>(null);
+  const [isDeletingBOM, setIsDeletingBOM] = useState(false);
+  const [isSavingBOM, setIsSavingBOM] = useState(false);
 
   // Form State
   const [formProductId, setFormProductId] = useState('');
-  const [formVersion, setFormVersion] = useState(1);
+  const [formVersion, setFormVersion] = useState<string>('');
   const [formStatus, setFormStatus] = useState<'Draft' | 'Active' | 'Inactive'>('Active');
   const [bomItems, setBomItems] = useState<
-    { rawMaterialId: string; rawMaterialName: string; sku: string; unit: string; quantity: number; wastagePercent: number; notes: string }[]
+    { rawMaterialId: string; rawMaterialName: string; sku: string; unit: string; quantity: string | number; wastagePercent: string | number; notes: string }[]
   >([]);
 
   // Requirement Calculator State inside Modal
-  const [testProductionQty, setTestProductionQty] = useState(100);
+  const [testProductionQty, setTestProductionQty] = useState<string>('');
 
   const [formError, setFormError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -81,7 +87,7 @@ export default function BOMPage() {
     refreshProductsFromDB();
     refreshRawMaterialsFromDB();
     setFormProductId('');
-    setFormVersion('' as any);
+    setFormVersion('');
     setFormStatus('Active');
     setBomItems([
       {
@@ -89,8 +95,8 @@ export default function BOMPage() {
         rawMaterialName: '',
         sku: '',
         unit: 'PCS',
-        quantity: 0,
-        wastagePercent: '' as any,
+        quantity: '',
+        wastagePercent: '',
         notes: '',
       },
     ]);
@@ -103,7 +109,7 @@ export default function BOMPage() {
     refreshRawMaterialsFromDB();
     setSelectedBOM(b);
     setFormProductId(b.productId);
-    setFormVersion(b.version);
+    setFormVersion(String(b.version));
     setFormStatus(b.status);
     setBomItems(
       b.items.map((i) => ({
@@ -143,8 +149,8 @@ export default function BOMPage() {
         rawMaterialName: '',
         sku: '',
         unit: 'PCS',
-        quantity: 0,
-        wastagePercent: '' as any,
+        quantity: '',
+        wastagePercent: '',
         notes: '',
       },
     ]);
@@ -172,16 +178,22 @@ export default function BOMPage() {
     setBomItems(updated);
   };
 
-  const handleSaveBOM = (e: React.FormEvent) => {
+  const handleSaveBOM = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
     if (!formProductId) return setFormError('Please select a product.');
     if (bomItems.length === 0) return setFormError('BOM must contain at least one raw material.');
 
-    for (let i = 0; i < bomItems.length; i++) {
-      if (bomItems[i].quantity <= 0) {
-        return setFormError(`Quantity for ${bomItems[i].rawMaterialName} must be greater than zero.`);
+    const normalizedItems = bomItems.map((item) => ({
+      ...item,
+      quantity: item.quantity === '' ? 0 : Number(item.quantity),
+      wastagePercent: item.wastagePercent === '' ? 0 : Number(item.wastagePercent),
+    }));
+
+    for (let i = 0; i < normalizedItems.length; i++) {
+      if (normalizedItems[i].quantity <= 0) {
+        return setFormError(`Quantity for ${normalizedItems[i].rawMaterialName} must be greater than zero.`);
       }
     }
 
@@ -189,27 +201,59 @@ export default function BOMPage() {
     const payload = {
       productId: formProductId,
       productName: prod ? prod.name : 'Unknown Product',
-      version: formVersion,
+      version: formVersion === '' ? 1 : parseInt(formVersion, 10) || 1,
       status: formStatus,
-      items: bomItems,
+      items: normalizedItems,
     };
 
-    if (isEditModalOpen && selectedBOM) {
-      const res = updateBOM(selectedBOM.id, payload);
+    setIsSavingBOM(true);
+    try {
+      if (isEditModalOpen && selectedBOM) {
+        const res = await fetch('/api/boms', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: selectedBOM.id, ...payload }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.success) {
+          setFormError(data?.message || 'Failed to update BOM in database.');
+          return;
+        }
+        await refreshBOMsFromDB();
+        await refreshProductsFromDB();
+        await refreshRawMaterialsFromDB();
+        showToast(`BOM "${selectedBOM.bomNumber}" updated. Product and raw material stock synced.`);
+        setIsEditModalOpen(false);
+      } else {
+        const res = addBOM(payload);
+        if (!res.success) {
+          setFormError(res.message || 'Failed to add BOM');
+          return;
+        }
+        showToast(`New BOM created successfully.`);
+        setIsCreateModalOpen(false);
+      }
+    } catch (err: any) {
+      setFormError(err?.message || 'Network error while saving BOM.');
+    } finally {
+      setIsSavingBOM(false);
+    }
+  };
+
+  const handleConfirmDeleteBOM = async () => {
+    if (!deletingBOM) return;
+    setIsDeletingBOM(true);
+    try {
+      const res = await deleteBOM(deletingBOM.id);
       if (!res.success) {
-        setFormError(res.message || 'Failed to update BOM');
+        alert(res.message || 'Failed to delete BOM from database.');
         return;
       }
-      showToast(`BOM "${selectedBOM.bomNumber}" updated.`);
-      setIsEditModalOpen(false);
-    } else {
-      const res = addBOM(payload);
-      if (!res.success) {
-        setFormError(res.message || 'Failed to add BOM');
-        return;
-      }
-      showToast(`New BOM created successfully.`);
-      setIsCreateModalOpen(false);
+      await refreshBOMsFromDB();
+      showToast(`BOM "${deletingBOM.bomNumber}" deleted from database.`);
+      setDeletingBOM(null);
+    } finally {
+      setIsDeletingBOM(false);
     }
   };
 
@@ -292,6 +336,7 @@ export default function BOMPage() {
                   <th className="p-3.5">BOM Number</th>
                   <th className="p-3.5">Product Name</th>
                   <th className="p-3.5 text-center">Version</th>
+                  <th className="p-3.5 text-center">Product Qty</th>
                   <th className="p-3.5 text-center">Materials</th>
                   <th className="p-3.5">Created Date</th>
                   <th className="p-3.5 text-center">Status</th>
@@ -307,6 +352,9 @@ export default function BOMPage() {
                       <span className="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
                         v{b.version}
                       </span>
+                    </td>
+                    <td className="p-3.5 text-center font-bold text-blue-700">
+                      {b.version}
                     </td>
                     <td className="p-3.5 text-center font-bold text-emerald-700">
                       {b.items.length} Items
@@ -348,6 +396,13 @@ export default function BOMPage() {
                         >
                           <GitBranch className="w-3.5 h-3.5" />
                         </button>
+                        <button
+                          onClick={() => setDeletingBOM(b)}
+                          title="Delete BOM"
+                          className="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:text-rose-700 hover:bg-rose-100 transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -355,7 +410,7 @@ export default function BOMPage() {
 
                 {filteredBOMs.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="p-12 text-center text-slate-500 text-xs">
+                    <td colSpan={8} className="p-12 text-center text-slate-500 text-xs">
                       No BOM records found.
                     </td>
                   </tr>
@@ -420,11 +475,17 @@ export default function BOMPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-700 text-[11px] mb-1 font-semibold">BOM Version</label>
+                    <label className="block text-slate-700 text-[11px] mb-1 font-semibold">BOM Version / Product Qty</label>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       value={formVersion}
-                      onChange={(e) => setFormVersion(parseInt(e.target.value, 10) || 1)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setFormVersion(val);
+                        }
+                      }}
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500 transition"
                     />
                   </div>
@@ -446,7 +507,7 @@ export default function BOMPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-wide">
-                      Raw Material Components Required (Per 1 Product Unit)
+                      Raw Material Components Required (Deducted Directly)
                     </h4>
                     <button
                       type="button"
@@ -480,26 +541,21 @@ export default function BOMPage() {
                           />
                         </div>
                         <div className="sm:col-span-2">
-                          <label className="block text-slate-600 text-[10px] mb-1 font-semibold">Qty / Unit</label>
+                          <label className="block text-slate-600 text-[10px] mb-1 font-semibold">Qty</label>
                           <div className="flex items-center gap-1">
                             <input
-                              type="number"
-                              step="1"
-                              min="0"
-                              placeholder="0"
-                              value={item.quantity === 0 ? '' : item.quantity}
-                              onKeyDown={(e) => {
-                                if (e.key === '.' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-') {
-                                  e.preventDefault();
+                              type="text"
+                              inputMode="numeric"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === '' || /^\d*$/.test(raw)) {
+                                  const updated = [...bomItems];
+                                  updated[idx].quantity = raw;
+                                  setBomItems(updated);
                                 }
                               }}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/[^0-9]/g, '');
-                                const updated = [...bomItems];
-                                updated[idx].quantity = raw === '' ? 0 : parseInt(raw, 10);
-                                setBomItems(updated);
-                              }}
-                              className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 focus:outline-none no-spinner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 focus:outline-none"
                             />
                             <span className="text-[10px] text-slate-600 font-mono font-bold shrink-0">{item.unit}</span>
                           </div>
@@ -507,23 +563,18 @@ export default function BOMPage() {
                         <div className="sm:col-span-2">
                           <label className="block text-slate-600 text-[10px] mb-1 font-semibold">Wastage %</label>
                           <input
-                            type="number"
-                            step="1"
-                            min="0"
-                            placeholder="0"
-                            value={item.wastagePercent === 0 ? '' : item.wastagePercent}
-                            onKeyDown={(e) => {
-                              if (e.key === '.' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-') {
-                                e.preventDefault();
+                            type="text"
+                            inputMode="numeric"
+                            value={item.wastagePercent}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === '' || /^\d*$/.test(raw)) {
+                                const updated = [...bomItems];
+                                updated[idx].wastagePercent = raw;
+                                setBomItems(updated);
                               }
                             }}
-                            onChange={(e) => {
-                              const raw = e.target.value.replace(/[^0-9]/g, '');
-                              const updated = [...bomItems];
-                              updated[idx].wastagePercent = raw === '' ? 0 : parseInt(raw, 10);
-                              setBomItems(updated);
-                            }}
-                            className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none no-spinner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none"
                           />
                         </div>
                         <div className="sm:col-span-2">
@@ -568,9 +619,14 @@ export default function BOMPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 shadow-lg shadow-blue-900/10"
+                    disabled={isSavingBOM}
+                    className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 shadow-lg shadow-blue-900/10 disabled:opacity-50"
                   >
-                    {isEditModalOpen ? 'Save BOM Changes' : 'Save & Activate BOM'}
+                    {isSavingBOM
+                      ? 'Saving...'
+                      : isEditModalOpen
+                      ? 'Save BOM Changes'
+                      : 'Save & Activate BOM'}
                   </button>
                 </div>
               </form>
@@ -645,9 +701,15 @@ export default function BOMPage() {
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-slate-600 font-semibold">Planned Build Units:</span>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       value={testProductionQty}
-                      onChange={(e) => setTestProductionQty(parseInt(e.target.value, 10) || 1)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*$/.test(val)) {
+                          setTestProductionQty(val);
+                        }
+                      }}
                       className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-900 font-bold focus:outline-none"
                     />
                   </div>
@@ -655,8 +717,9 @@ export default function BOMPage() {
 
                 <div className="space-y-1.5 pt-2">
                   {selectedBOM.items.map((item, idx) => {
+                    const calcQty = testProductionQty === '' ? 0 : parseInt(testProductionQty, 10) || 0;
                     const req = Math.ceil(
-                      item.quantity * testProductionQty * (1 + (item.wastagePercent || 0) / 100)
+                      item.quantity * calcQty * (1 + (item.wastagePercent || 0) / 100)
                     );
                     const rm = rawMaterials.find((r) => r.id === item.rawMaterialId);
                     const avail = rm ? rm.currentStock : 0;
@@ -693,6 +756,48 @@ export default function BOMPage() {
                   className="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold"
                 >
                   Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* DELETE BOM CONFIRMATION MODAL */}
+        {deletingBOM && (
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl text-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Trash2 className="w-5 h-5 text-rose-600" />
+                  Delete BOM
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setDeletingBOM(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-600">
+                Are you sure you want to permanently delete{' '}
+                <span className="font-bold text-slate-900">{deletingBOM.bomNumber}</span> ({deletingBOM.productName}) from the database?
+              </p>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setDeletingBOM(null)}
+                  disabled={isDeletingBOM}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteBOM}
+                  disabled={isDeletingBOM}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {isDeletingBOM ? 'Deleting...' : 'Delete BOM'}
                 </button>
               </div>
             </div>

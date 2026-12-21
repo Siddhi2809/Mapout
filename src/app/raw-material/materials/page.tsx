@@ -78,7 +78,7 @@ export default function RawMaterialsPage() {
 
   // Request Stock Modal State
   const [requestStockMaterial, setRequestStockMaterial] = useState<RawMaterial | null>(null);
-  const [requestQty, setRequestQty] = useState<number>(0);
+  const [requestQty, setRequestQty] = useState<string>('');
   const [requestSupplierIds, setRequestSupplierIds] = useState<string[]>([]);
   const [requestNotes, setRequestNotes] = useState<string>('');
   const [requestModalError, setRequestModalError] = useState<string>('');
@@ -89,10 +89,10 @@ export default function RawMaterialsPage() {
     name: string;
     category: string;
     unit: string;
-    currentStock: number;
-    minStock: number;
-    maxStock: number;
-    unitCost: number;
+    currentStock: string | number;
+    minStock: string | number;
+    maxStock: string | number;
+    unitCost: string | number;
     supplierId: string;
     location: string;
     description: string;
@@ -102,10 +102,10 @@ export default function RawMaterialsPage() {
     name: '',
     category: 'Connectors',
     unit: 'PCS',
-    currentStock: '' as any,
-    minStock: '' as any,
-    maxStock: '' as any,
-    unitCost: '' as any,
+    currentStock: '',
+    minStock: '',
+    maxStock: '',
+    unitCost: '',
     supplierId: '',
     location: 'Rack A-01',
     description: '',
@@ -245,11 +245,7 @@ export default function RawMaterialsPage() {
     setRequestStockMaterial(rm);
     const initialSuppliers = rm.supplierId ? [rm.supplierId] : (suppliers[0] ? [suppliers[0].id] : []);
     setRequestSupplierIds(initialSuppliers);
-    const suggestedQty =
-      rm.maxStock && rm.maxStock > rm.currentStock
-        ? rm.maxStock - rm.currentStock
-        : Math.max(1, rm.minStock * 2 - rm.currentStock);
-    setRequestQty(suggestedQty);
+    setRequestQty('');
     setRequestNotes(`Stock replenishment request for ${rm.name} (${rm.sku}).`);
     setRequestModalError('');
   };
@@ -258,7 +254,8 @@ export default function RawMaterialsPage() {
     if (!requestStockMaterial) return [];
     setRequestModalError('');
 
-    if (requestQty <= 0 || isNaN(requestQty)) {
+    const qtyNum = requestQty === '' ? 0 : Number(requestQty);
+    if (qtyNum <= 0 || isNaN(qtyNum)) {
       setRequestModalError('Please enter a valid request quantity greater than 0.');
       return [];
     }
@@ -280,7 +277,7 @@ export default function RawMaterialsPage() {
         supplierName: selectedSup ? (selectedSup.companyName || selectedSup.name) : (requestStockMaterial.supplierName || 'Unassigned'),
         supplierPhone: selectedSup?.phone || '',
         supplierEmail: selectedSup?.email || '',
-        requestedQuantity: requestQty,
+        requestedQuantity: qtyNum,
         unit: requestStockMaterial.unit,
         notes: requestNotes,
         createdBy: 'Raw Material Manager',
@@ -447,15 +444,24 @@ export default function RawMaterialsPage() {
       setFormError('Unit of Measurement is required.');
       return;
     }
-    if (formData.minStock < 0 || formData.maxStock < 0) {
+    const currentStockNum = formData.currentStock === '' ? 0 : Number(formData.currentStock);
+    const minStockNum = formData.minStock === '' ? 0 : Number(formData.minStock);
+    const maxStockNum = formData.maxStock === '' ? 0 : Number(formData.maxStock);
+    const unitCostNum = formData.unitCost === '' ? 0 : Number(formData.unitCost);
+
+    if (isNaN(currentStockNum) || currentStockNum < 0) {
+      setFormError('Current Initial Stock must be a valid non-negative number.');
+      return;
+    }
+    if (isNaN(minStockNum) || minStockNum < 0 || isNaN(maxStockNum) || maxStockNum < 0) {
       setFormError('Minimum and Maximum Stock values must be >= 0.');
       return;
     }
-    if (formData.maxStock < formData.minStock) {
+    if (maxStockNum < minStockNum) {
       setFormError('Maximum stock must be greater than or equal to minimum stock.');
       return;
     }
-    if (formData.unitCost < 0 || isNaN(formData.unitCost)) {
+    if (unitCostNum < 0 || isNaN(unitCostNum)) {
       setFormError('Purchase Price must be a valid non-negative number.');
       return;
     }
@@ -463,11 +469,17 @@ export default function RawMaterialsPage() {
     const selectedSupplier = suppliers.find((s) => s.id === formData.supplierId);
     const supplierName = selectedSupplier ? (selectedSupplier.companyName || selectedSupplier.name) : 'Unassigned';
 
+    const payload = {
+      ...formData,
+      currentStock: currentStockNum,
+      minStock: minStockNum,
+      maxStock: maxStockNum,
+      unitCost: unitCostNum,
+      supplierName,
+    };
+
     if (editingMaterial) {
-      const result = updateRawMaterial(editingMaterial.id, {
-        ...formData,
-        supplierName,
-      });
+      const result = updateRawMaterial(editingMaterial.id, payload);
       if (!result.success) {
         setFormError(result.message || 'Failed to update material.');
         return;
@@ -475,10 +487,7 @@ export default function RawMaterialsPage() {
       showToast(`Material "${formData.name}" updated successfully.`);
       setEditingMaterial(null);
     } else {
-      const result = addRawMaterial({
-        ...formData,
-        supplierName,
-      });
+      const result = addRawMaterial(payload);
       if (!result.success) {
         setFormError(result.message || 'Failed to add material.');
         return;
@@ -493,10 +502,10 @@ export default function RawMaterialsPage() {
       name: '',
       category: 'Connectors',
       unit: 'PCS',
-      currentStock: '' as any,
-      minStock: '' as any,
-      maxStock: '' as any,
-      unitCost: '' as any,
+      currentStock: '',
+      minStock: '',
+      maxStock: '',
+      unitCost: '',
       supplierId: '',
       location: 'Rack A-01',
       description: '',
@@ -735,10 +744,10 @@ export default function RawMaterialsPage() {
                   name: '',
                   category: 'Connectors',
                   unit: 'PCS',
-                  currentStock: '' as any,
-                  minStock: '' as any,
-                  maxStock: '' as any,
-                  unitCost: '' as any,
+                  currentStock: '',
+                  minStock: '',
+                  maxStock: '',
+                  unitCost: '',
                   supplierId: '',
                   location: 'Rack A-01',
                   description: '',
@@ -1093,10 +1102,15 @@ export default function RawMaterialsPage() {
                       Current Initial Stock
                     </label>
                     <input
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="decimal"
                       value={formData.currentStock}
-                      onChange={(e) => setFormData({ ...formData, currentStock: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                          setFormData({ ...formData, currentStock: val });
+                        }
+                      }}
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition"
                     />
                   </div>
@@ -1106,10 +1120,15 @@ export default function RawMaterialsPage() {
                       Minimum Stock (Safety Threshold)
                     </label>
                     <input
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="decimal"
                       value={formData.minStock}
-                      onChange={(e) => setFormData({ ...formData, minStock: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                          setFormData({ ...formData, minStock: val });
+                        }
+                      }}
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition"
                     />
                   </div>
@@ -1119,10 +1138,15 @@ export default function RawMaterialsPage() {
                       Maximum Stock Capacity
                     </label>
                     <input
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="decimal"
                       value={formData.maxStock}
-                      onChange={(e) => setFormData({ ...formData, maxStock: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                          setFormData({ ...formData, maxStock: val });
+                        }
+                      }}
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition"
                     />
                   </div>
@@ -1132,11 +1156,15 @@ export default function RawMaterialsPage() {
                       Purchase Price / Unit Cost (₹)
                     </label>
                     <input
-                      type="number"
-                      min={0}
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={formData.unitCost}
-                      onChange={(e) => setFormData({ ...formData, unitCost: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                          setFormData({ ...formData, unitCost: val });
+                        }
+                      }}
                       className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition"
                     />
                   </div>
@@ -1588,10 +1616,15 @@ export default function RawMaterialsPage() {
                     </label>
                     <div className="relative">
                       <input
-                        type="number"
-                        min={1}
+                        type="text"
+                        inputMode="decimal"
                         value={requestQty}
-                        onChange={(e) => setRequestQty(Number(e.target.value))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setRequestQty(val);
+                          }
+                        }}
                         className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-mono font-bold focus:outline-none focus:border-blue-500"
                       />
                       <span className="absolute right-3 top-2 text-xs text-slate-500 font-mono">

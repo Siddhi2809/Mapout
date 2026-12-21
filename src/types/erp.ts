@@ -584,6 +584,7 @@ export type SalesOrderStatus =
   | 'Dispatched'
   | 'Completed'
   | 'Delivered'
+  | 'Returned'
   | 'Cancelled';
 
 export type SalesPaymentStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'OVERDUE' | 'Unpaid' | 'Partially Paid' | 'Paid' | 'Overdue';

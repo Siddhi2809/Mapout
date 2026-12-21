@@ -15,6 +15,8 @@ import {
   AlertTriangle,
   X,
   ShieldCheck,
+  Edit2,
+  Trash2,
 } from 'lucide-react';
 
 interface TeamTask {
@@ -54,6 +56,9 @@ export default function ProductTeamTasksPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TeamTask | null>(null);
+  const [deletingTask, setDeletingTask] = useState<TeamTask | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [taskTitle, setTaskTitle] = useState('');
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -104,6 +109,32 @@ export default function ProductTeamTasksPage() {
     );
   }, [tasks, searchQuery]);
 
+  const openCreateModal = () => {
+    setEditingTask(null);
+    setTaskTitle('');
+    setSelectedProductId('');
+    setTargetQty('');
+    setAssignedUser(PRODUCTION_STAFF[0]);
+    setPriority('Medium');
+    setDueDate(new Date().toISOString().split('T')[0]);
+    setNotes('');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (t: TeamTask) => {
+    const meta = parseTaskMeta(t.notes);
+    const cleanNotes = (t.notes || '').replace(/\[PROD:[^\]]+\]\s*/g, '').trim();
+    setEditingTask(t);
+    setTaskTitle(t.task || '');
+    setSelectedProductId(meta?.productId || '');
+    setTargetQty(meta?.quantity ? String(meta.quantity) : '');
+    setAssignedUser(t.assignedUser || PRODUCTION_STAFF[0]);
+    setPriority((t.priority as 'Low' | 'Medium' | 'High' | 'Urgent') || 'Medium');
+    setDueDate(t.dueDate || new Date().toISOString().split('T')[0]);
+    setNotes(cleanNotes);
+    setIsModalOpen(true);
+  };
+
   const handleAssignTask = async (e: React.FormEvent) => {
     e.preventDefault();
     const qtyNum = Number(targetQty) || 0;
@@ -113,43 +144,88 @@ export default function ProductTeamTasksPage() {
       (prod && qtyNum > 0 ? `Produce ${qtyNum} × ${prod.name}` : '');
     if (!finalTitle) return;
 
+    const existingMeta = editingTask ? parseTaskMeta(editingTask.notes) : null;
+    const testedFlag = existingMeta?.tested ? 'true' : 'false';
     const metaTag =
-      prod && qtyNum > 0 ? `[PROD:${prod.id}|QTY:${qtyNum}|TESTED:false]` : '';
+      prod && qtyNum > 0 ? `[PROD:${prod.id}|QTY:${qtyNum}|TESTED:${testedFlag}]` : '';
     const finalNotes = [metaTag, notes.trim()].filter(Boolean).join(' ');
 
     setSubmitting(true);
     setFeedback(null);
     try {
+      const isEditing = Boolean(editingTask);
       const res = await fetch('/api/tasks', {
-        method: 'POST',
+        method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          task: finalTitle,
-          assignedTeam: 'Product Team',
-          assignedUser,
-          priority,
-          dueDate,
-          status: 'Pending',
-          notes: finalNotes,
-          createdBy: 'Product Manager',
-        }),
+        body: JSON.stringify(
+          isEditing
+            ? {
+                id: editingTask!.id,
+                task: finalTitle,
+                assignedTeam: 'Product Team',
+                assignedUser,
+                priority,
+                dueDate,
+                notes: finalNotes,
+              }
+            : {
+                task: finalTitle,
+                assignedTeam: 'Product Team',
+                assignedUser,
+                priority,
+                dueDate,
+                status: 'Pending',
+                notes: finalNotes,
+                createdBy: 'Product Manager',
+              }
+        ),
       });
       const data = await res.json();
       if (data.success) {
         setIsModalOpen(false);
+        setEditingTask(null);
         setTaskTitle('');
         setSelectedProductId('');
         setTargetQty('');
         setNotes('');
-        setFeedback({ type: 'success', msg: `Task assigned to ${assignedUser}.` });
+        setFeedback({
+          type: 'success',
+          msg: isEditing ? 'Task updated in database.' : `Task assigned to ${assignedUser}.`,
+        });
         await fetchTasks();
       } else {
-        setFeedback({ type: 'error', msg: data.message || 'Failed to assign task.' });
+        setFeedback({
+          type: 'error',
+          msg: data.message || (isEditing ? 'Failed to update task.' : 'Failed to assign task.'),
+        });
       }
     } catch (err: any) {
       setFeedback({ type: 'error', msg: err.message || 'Network error.' });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleConfirmDeleteTask = async () => {
+    if (!deletingTask) return;
+    setIsDeleting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/tasks?id=${encodeURIComponent(deletingTask.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        setDeletingTask(null);
+        setFeedback({ type: 'success', msg: 'Task deleted from database.' });
+        await fetchTasks();
+      } else {
+        setFeedback({ type: 'error', msg: data?.message || 'Failed to delete task.' });
+      }
+    } catch (err: any) {
+      setFeedback({ type: 'error', msg: err.message || 'Network error.' });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -290,7 +366,7 @@ export default function ProductTeamTasksPage() {
             </p>
           </div>
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={openCreateModal}
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
@@ -338,18 +414,19 @@ export default function ProductTeamTasksPage() {
                   <th className="px-4 py-3">Priority</th>
                   <th className="px-4 py-3">Due Date</th>
                   <th className="px-4 py-3">Status &amp; Approval</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                       Loading team tasks...
                     </td>
                   </tr>
                 ) : filteredTasks.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                       No tasks assigned yet. Click &quot;Assign Task to Staff&quot; to send work.
                     </td>
                   </tr>
@@ -453,6 +530,26 @@ export default function ProductTeamTasksPage() {
                             </div>
                           )}
                         </td>
+                        <td className="px-4 py-3 text-right align-top">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(t)}
+                              title="Edit Task"
+                              className="p-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:text-blue-700 hover:bg-slate-200 transition"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingTask(t)}
+                              title="Delete Task"
+                              className="p-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:text-rose-700 hover:bg-rose-100 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })
@@ -467,9 +564,14 @@ export default function ProductTeamTasksPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h2 className="text-lg font-bold text-slate-900">Assign Production Task</h2>
+              <h2 className="text-lg font-bold text-slate-900">
+                {editingTask ? 'Edit Production Task' : 'Assign Production Task'}
+              </h2>
               <button
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setEditingTask(null);
+                }}
                 className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -493,10 +595,15 @@ export default function ProductTeamTasksPage() {
                     Quantity to Produce
                   </label>
                   <input
-                    type="number"
-                    min={1}
+                    type="text"
+                    inputMode="numeric"
                     value={targetQty}
-                    onChange={(e) => setTargetQty(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*$/.test(val)) {
+                        setTargetQty(val);
+                      }
+                    }}
                     placeholder="e.g., 100"
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
                   />
@@ -572,7 +679,10 @@ export default function ProductTeamTasksPage() {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setEditingTask(null);
+                  }}
                   className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg"
                 >
                   Cancel
@@ -582,10 +692,59 @@ export default function ProductTeamTasksPage() {
                   disabled={submitting}
                   className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {submitting ? 'Assigning...' : 'Send Task'}
+                  {submitting
+                    ? editingTask
+                      ? 'Saving...'
+                      : 'Assigning...'
+                    : editingTask
+                    ? 'Save Changes'
+                    : 'Send Task'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deletingTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-rose-600" />
+                Delete Task
+              </h2>
+              <button
+                type="button"
+                onClick={() => setDeletingTask(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-600">
+              Are you sure you want to permanently delete{' '}
+              <span className="font-semibold text-slate-900">{deletingTask.task}</span> assigned to{' '}
+              <span className="font-medium text-slate-800">{deletingTask.assignedUser}</span>?
+            </p>
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setDeletingTask(null)}
+                disabled={isDeleting}
+                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteTask}
+                disabled={isDeleting}
+                className="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 disabled:opacity-50"
+              >
+                {isDeleting ? 'Deleting...' : 'Delete Task'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -45,7 +45,11 @@ export default function MaterialReceiptsPage() {
   const [allowOverReceive, setAllowOverReceive] = useState(false);
 
   // Receipt Line Items loaded from selected PO
-  const [receiptItems, setReceiptItems] = useState<MaterialReceiptItem[]>([]);
+  type ReceiptFormItem = Omit<MaterialReceiptItem, 'receivedQuantity' | 'acceptedQuantity'> & {
+    receivedQuantity: string | number;
+    acceptedQuantity: string | number;
+  };
+  const [receiptItems, setReceiptItems] = useState<ReceiptFormItem[]>([]);
   const [formError, setFormError] = useState('');
 
   const showToast = (msg: string) => {
@@ -62,7 +66,7 @@ export default function MaterialReceiptsPage() {
       return;
     }
 
-    const itemsForReceipt: MaterialReceiptItem[] = po.items.map((poItem) => {
+    const itemsForReceipt: ReceiptFormItem[] = po.items.map((poItem) => {
       // Find previously received qty from materialReceipts for this PO
       let prevRec = 0;
       materialReceipts
@@ -83,8 +87,8 @@ export default function MaterialReceiptsPage() {
         orderedQuantity: poItem.quantity,
         previouslyReceived: prevRec,
         remainingQuantity: remaining,
-        receivedQuantity: remaining,
-        acceptedQuantity: remaining,
+        receivedQuantity: '',
+        acceptedQuantity: '',
         rejectedQuantity: 0,
         reasonForRejection: '',
       };
@@ -119,6 +123,17 @@ export default function MaterialReceiptsPage() {
     const po = purchaseOrders.find((p) => p.id === selectedPOId);
     if (!po) return;
 
+    const normalizedItems: MaterialReceiptItem[] = receiptItems.map((i) => {
+      const receivedNum = i.receivedQuantity === '' ? 0 : Number(i.receivedQuantity) || 0;
+      const acceptedNum = i.acceptedQuantity === '' ? 0 : Number(i.acceptedQuantity) || 0;
+      return {
+        ...i,
+        receivedQuantity: receivedNum,
+        acceptedQuantity: acceptedNum,
+        rejectedQuantity: Math.max(0, receivedNum - acceptedNum),
+      };
+    });
+
     const result = createMaterialReceipt(
       {
         poId: selectedPOId,
@@ -126,11 +141,11 @@ export default function MaterialReceiptsPage() {
         supplierId: po.supplierId,
         supplierName: po.supplierName,
         receiptDate,
-        items: receiptItems,
-        totalItems: receiptItems.length,
-        receivedQuantity: receiptItems.reduce((acc, i) => acc + i.receivedQuantity, 0),
-        acceptedQuantity: receiptItems.reduce((acc, i) => acc + i.acceptedQuantity, 0),
-        rejectedQuantity: receiptItems.reduce((acc, i) => acc + i.rejectedQuantity, 0),
+        items: normalizedItems,
+        totalItems: normalizedItems.length,
+        receivedQuantity: normalizedItems.reduce((acc, i) => acc + i.receivedQuantity, 0),
+        acceptedQuantity: normalizedItems.reduce((acc, i) => acc + i.acceptedQuantity, 0),
+        rejectedQuantity: normalizedItems.reduce((acc, i) => acc + i.rejectedQuantity, 0),
         status: 'Completed',
         remarks,
         createdBy: 'Store Incharge',
@@ -140,7 +155,7 @@ export default function MaterialReceiptsPage() {
 
     if (result.success) {
       showToast(
-        `Material Receipt recorded! Inventory stock increased by ${receiptItems.reduce(
+        `Material Receipt recorded! Inventory stock increased by ${normalizedItems.reduce(
           (acc, i) => acc + i.acceptedQuantity,
           0
         )} accepted units.`
@@ -351,7 +366,8 @@ export default function MaterialReceiptsPage() {
                                 r.name.toLowerCase() === item.rawMaterialName.toLowerCase()
                             );
                             const curStock = liveRm ? liveRm.currentStock : 0;
-                            const updatedStock = curStock + (item.acceptedQuantity || 0);
+                            const acceptedNum = Number(item.acceptedQuantity) || 0;
+                            const updatedStock = curStock + acceptedNum;
 
                             return (
                               <tr key={idx} className="hover:bg-slate-50">
@@ -367,40 +383,50 @@ export default function MaterialReceiptsPage() {
                                 </td>
                                 <td className="py-2.5 px-3">
                                   <input
-                                    type="number"
-                                    min={0}
+                                    type="text"
+                                    inputMode="decimal"
                                     value={item.receivedQuantity}
                                     onChange={(e) => {
-                                      const val = Number(e.target.value);
-                                      const updated = [...receiptItems];
-                                      updated[idx].receivedQuantity = val;
-                                      updated[idx].acceptedQuantity = val - updated[idx].rejectedQuantity;
-                                      setReceiptItems(updated);
+                                      const raw = e.target.value;
+                                      if (raw === '' || /^\d*\.?\d*$/.test(raw)) {
+                                        const val = raw === '' ? 0 : Number(raw);
+                                        const updated = [...receiptItems];
+                                        updated[idx].receivedQuantity = raw;
+                                        const accNum =
+                                          updated[idx].acceptedQuantity === ''
+                                            ? 0
+                                            : Number(updated[idx].acceptedQuantity);
+                                        updated[idx].rejectedQuantity = Math.max(0, val - accNum);
+                                        setReceiptItems(updated);
+                                      }
                                     }}
                                     className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-900 font-bold focus:outline-none"
                                   />
                                 </td>
                                 <td className="py-2.5 px-3">
                                   <input
-                                    type="number"
-                                    min={0}
-                                    max={item.receivedQuantity}
+                                    type="text"
+                                    inputMode="decimal"
                                     value={item.acceptedQuantity}
                                     onChange={(e) => {
-                                      const val = Number(e.target.value);
-                                      const updated = [...receiptItems];
-                                      updated[idx].acceptedQuantity = val;
-                                      updated[idx].rejectedQuantity = Math.max(
-                                        0,
-                                        updated[idx].receivedQuantity - val
-                                      );
-                                      setReceiptItems(updated);
+                                      const raw = e.target.value;
+                                      if (raw === '' || /^\d*\.?\d*$/.test(raw)) {
+                                        const val = raw === '' ? 0 : Number(raw);
+                                        const updated = [...receiptItems];
+                                        updated[idx].acceptedQuantity = raw;
+                                        const recNum =
+                                          updated[idx].receivedQuantity === ''
+                                            ? 0
+                                            : Number(updated[idx].receivedQuantity);
+                                        updated[idx].rejectedQuantity = Math.max(0, recNum - val);
+                                        setReceiptItems(updated);
+                                      }
                                     }}
                                     className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-emerald-700 font-bold focus:outline-none"
                                   />
                                 </td>
                                 <td className="py-2.5 px-3 text-center font-mono font-bold text-emerald-700">
-                                  {updatedStock} {item.unit || 'PCS'} (+{item.acceptedQuantity})
+                                  {updatedStock} {item.unit || 'PCS'} (+{acceptedNum})
                                 </td>
                                 <td className="py-2.5 px-3 font-bold text-rose-700">
                                   {item.rejectedQuantity}

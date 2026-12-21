@@ -127,6 +127,8 @@ interface ERPContextType {
   // BOM Actions
   addBOM: (bom: Omit<BOM, 'id' | 'bomNumber' | 'createdDate'>) => { success: boolean; message?: string };
   updateBOM: (id: string, bom: Partial<BOM>) => { success: boolean; message?: string };
+  deleteBOM: (id: string) => Promise<{ success: boolean; message?: string }>;
+  refreshBOMsFromDB: () => Promise<void>;
   createNewBOMVersion: (productId: string, items: BOMItem[]) => { success: boolean; message?: string };
 
   // Production Workflow Actions
@@ -5324,31 +5326,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
     ]);
 
-    // Auto-create active BOM if rawMaterialQuantities specified
-    if (prod.rawMaterialQuantities && prod.rawMaterialQuantities.length > 0) {
-      const bomItems: BOMItem[] = prod.rawMaterialQuantities.map((rmq) => ({
-        rawMaterialId: rmq.rawMaterialId,
-        rawMaterialName: rmq.rawMaterialName,
-        sku: rmq.sku || '',
-        unit: rmq.unit || 'PCS',
-        quantity: rmq.quantityUsed,
-        wastagePercent: rmq.wastagePercent || 0,
-        notes: rmq.notes || '',
-      }));
-      const newBOM: BOM = {
-        id: `bom-${Date.now().toString().slice(-4)}`,
-        bomNumber: `BOM-${prod.sku}-v1`,
-        productId: newId,
-        productName: prod.name,
-        version: 1,
-        items: bomItems,
-        createdDate: new Date().toISOString().split('T')[0],
-        status: 'Active',
-        createdBy: activeRole === 'ADMIN' ? 'Admin' : 'Product Manager',
-      };
-      setBoms((prev) => [newBOM, ...prev.map((b) => (b.productId === newId ? { ...b, status: 'Inactive' as const } : b))]);
-    }
-
     // Deduct used raw materials from raw material inventory (deduct ONLY the used amount, e.g. 5 or 20)
     if (prod.rawMaterialQuantities && prod.rawMaterialQuantities.length > 0) {
       setRawMaterials((prev) => {
@@ -5498,35 +5475,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
 
         return updatedRMs;
-      });
-
-      const bomItems: BOMItem[] = updated.rawMaterialQuantities.map((rmq) => ({
-        rawMaterialId: rmq.rawMaterialId,
-        rawMaterialName: rmq.rawMaterialName,
-        sku: rmq.sku || '',
-        unit: rmq.unit || 'PCS',
-        quantity: rmq.quantityUsed,
-        wastagePercent: rmq.wastagePercent || 0,
-        notes: rmq.notes || '',
-      }));
-      setBoms((prev) => {
-        const existingActiveBOM = prev.find((b) => b.productId === id && b.status === 'Active');
-        if (existingActiveBOM) {
-          return prev.map((b) => (b.id === existingActiveBOM.id ? { ...b, items: bomItems } : b));
-        } else {
-          const newBOM: BOM = {
-            id: `bom-${Date.now().toString().slice(-4)}`,
-            bomNumber: `BOM-${updated.sku || 'PROD'}-v1`,
-            productId: id,
-            productName: updated.name || 'Product',
-            version: 1,
-            items: bomItems,
-            createdDate: new Date().toISOString().split('T')[0],
-            status: 'Active',
-            createdBy: activeRole === 'ADMIN' ? 'Admin' : 'Product Manager',
-          };
-          return [newBOM, ...prev];
-        }
       });
     }
 
@@ -5730,24 +5678,51 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             prev.map((b) => (b.id === newId ? { ...resData.data } : b))
           );
         }
+        // Sync updated product and raw material stock from DB
+        fetch('/api/products')
+          .then((r) => r.json())
+          .then((pRes) => {
+            if (pRes?.success && Array.isArray(pRes.data)) setProducts(pRes.data);
+          })
+          .catch(() => null);
+        fetch('/api/raw-materials')
+          .then((r) => r.json())
+          .then((rmRes) => {
+            if (rmRes?.success && Array.isArray(rmRes.data)) setRawMaterials(rmRes.data);
+          })
+          .catch(() => null);
       })
       .catch((err) => console.error('Failed to persist BOM to DB:', err));
 
-    // Add 1 created finished product unit to Products & Finished Goods stock
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === bom.productId
-          ? { ...p, openingStock: (p.openingStock || 0) + 1, currentStock: (p.currentStock || 0) + 1 }
-          : p
-      )
-    );
-    fetch('/api/products', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ additions: [{ productId: bom.productId, quantity: 1 }] }),
-    }).catch((err) => console.error('Failed to add product stock for BOM:', err));
-
     return { success: true };
+  };
+
+  const refreshBOMsFromDB = async () => {
+    try {
+      const res = await fetch('/api/boms');
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.data)) {
+        setBoms(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to refresh BOMs from DB:', err);
+    }
+  };
+
+  const deleteBOM = async (id: string) => {
+    try {
+      const res = await fetch(`/api/boms?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        return { success: false, message: data?.message || 'Failed to delete BOM from database.' };
+      }
+      setBoms((prev) => prev.filter((b) => b.id !== id));
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error deleting BOM.' };
+    }
   };
 
   const updateBOM = (id: string, updated: Partial<BOM>) => {
@@ -5766,7 +5741,26 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, ...updated }),
-    }).catch((err) => console.error('Failed to update BOM in DB:', err));
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (resData?.success && resData.data?.id) {
+          setBoms((prev) => prev.map((b) => (b.id === id ? { ...resData.data } : b)));
+        }
+        fetch('/api/products')
+          .then((r) => r.json())
+          .then((pRes) => {
+            if (pRes?.success && Array.isArray(pRes.data)) setProducts(pRes.data);
+          })
+          .catch(() => null);
+        fetch('/api/raw-materials')
+          .then((r) => r.json())
+          .then((rmRes) => {
+            if (rmRes?.success && Array.isArray(rmRes.data)) setRawMaterials(rmRes.data);
+          })
+          .catch(() => null);
+      })
+      .catch((err) => console.error('Failed to update BOM in DB:', err));
     return { success: true };
   };
 
@@ -6529,6 +6523,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         addBOM,
         updateBOM,
+        deleteBOM,
+        refreshBOMsFromDB,
         createNewBOMVersion,
 
         checkMaterialAvailability,

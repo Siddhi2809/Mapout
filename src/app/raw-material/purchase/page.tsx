@@ -63,24 +63,24 @@ export default function PurchasePage() {
   const [orderDate, setOrderDate] = useState(today);
   const [expectedDate, setExpectedDate] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('');
-  const [freight, setFreight] = useState<number>('' as any);
+  const [freight, setFreight] = useState<string | number>('');
   const [notes, setNotes] = useState('');
 
   // PO Line Items
   const [items, setItems] = useState<
     {
       rawMaterialId: string;
-      quantity: number;
-      unitCost: number;
-      discountPercent: number;
+      quantity: string | number;
+      unitCost: string | number;
+      discountPercent: string | number;
       gstPercent: number;
     }[]
   >([
     {
       rawMaterialId: '',
-      quantity: '' as any,
-      unitCost: '' as any,
-      discountPercent: '' as any,
+      quantity: '',
+      unitCost: '',
+      discountPercent: '',
       gstPercent: 18,
     },
   ]);
@@ -100,10 +100,13 @@ export default function PurchasePage() {
       const sku = rm ? rm.sku : 'RM-CODE';
       const unit = rm ? rm.unit : 'PCS';
       const currentStock = rm ? rm.currentStock : 0;
-      const updatedStock = currentStock + (Number(item.quantity) || 0);
+      const qtyNum = Number(item.quantity) || 0;
+      const unitCostNum = Number(item.unitCost) || 0;
+      const discountNum = Number(item.discountPercent) || 0;
+      const updatedStock = currentStock + qtyNum;
 
-      const lineSub = item.quantity * item.unitCost;
-      const lineDisc = lineSub * (item.discountPercent / 100);
+      const lineSub = qtyNum * unitCostNum;
+      const lineDisc = lineSub * (discountNum / 100);
       const lineTax = (lineSub - lineDisc) * (item.gstPercent / 100);
       const totalCost = Math.round(lineSub - lineDisc + lineTax);
 
@@ -135,7 +138,7 @@ export default function PurchasePage() {
     [calculatedItems]
   );
   const grandTotal = useMemo(
-    () => Math.round(grandSubtotal - grandDiscount + grandGST + (freight || 0)),
+    () => Math.round(grandSubtotal - grandDiscount + grandGST + (Number(freight) || 0)),
     [grandSubtotal, grandDiscount, grandGST, freight]
   );
 
@@ -204,9 +207,9 @@ export default function PurchasePage() {
       ...items,
       {
         rawMaterialId: '',
-        quantity: '' as any,
-        unitCost: '' as any,
-        discountPercent: '' as any,
+        quantity: '',
+        unitCost: '',
+        discountPercent: '',
         gstPercent: 18,
       },
     ]);
@@ -239,7 +242,7 @@ export default function PurchasePage() {
       setFormError('Please select a supplier.');
       return;
     }
-    if (items.some((i) => i.quantity <= 0)) {
+    if (items.some((i) => (Number(i.quantity) || 0) <= 0)) {
       setFormError('Quantity for all items must be greater than 0.');
       return;
     }
@@ -251,10 +254,10 @@ export default function PurchasePage() {
       rawMaterialId: ci.rawMaterialId,
       rawMaterialName: ci.rawMaterialName,
       sku: ci.sku,
-      quantity: ci.quantity,
+      quantity: Number(ci.quantity) || 0,
       unit: ci.unit,
-      unitCost: ci.unitCost,
-      discountPercent: ci.discountPercent,
+      unitCost: Number(ci.unitCost) || 0,
+      discountPercent: Number(ci.discountPercent) || 0,
       gstPercent: ci.gstPercent,
       totalCost: ci.totalCost,
     }));
@@ -271,7 +274,7 @@ export default function PurchasePage() {
       subtotal: grandSubtotal,
       discountAmount: grandDiscount,
       gstAmount: grandGST,
-      freight,
+      freight: Number(freight) || 0,
       totalAmount: grandTotal,
       amountPaid: 0,
       paymentStatus: 'UNPAID',
@@ -286,7 +289,7 @@ export default function PurchasePage() {
       // Reset form
       setPoNumber(generateEntityCode('PURCHASE_ORDER'));
       setInvoiceNumber('');
-      setFreight(0);
+      setFreight('');
       setNotes('');
     } else {
       setFormError(result.message || 'Failed to create purchase order.');
@@ -754,13 +757,16 @@ export default function PurchasePage() {
                             <td className="py-2.5 px-3">
                               <div className="flex items-center gap-1">
                                 <input
-                                  type="number"
-                                  min={1}
+                                  type="text"
+                                  inputMode="decimal"
                                   value={item.quantity}
                                   onChange={(e) => {
-                                    const updated = [...items];
-                                    updated[idx].quantity = Number(e.target.value);
-                                    setItems(updated);
+                                    const val = e.target.value;
+                                    if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                                      const updated = [...items];
+                                      updated[idx].quantity = val;
+                                      setItems(updated);
+                                    }
                                   }}
                                   className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900"
                                 />
@@ -769,27 +775,32 @@ export default function PurchasePage() {
                             </td>
                             <td className="py-2.5 px-3">
                               <input
-                                type="number"
-                                min={0}
+                                type="text"
+                                inputMode="decimal"
                                 value={item.unitCost}
                                 onChange={(e) => {
-                                  const updated = [...items];
-                                  updated[idx].unitCost = Number(e.target.value);
-                                  setItems(updated);
+                                  const val = e.target.value;
+                                  if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                                    const updated = [...items];
+                                    updated[idx].unitCost = val;
+                                    setItems(updated);
+                                  }
                                 }}
                                 className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900"
                               />
                             </td>
                             <td className="py-2.5 px-3">
                               <input
-                                type="number"
-                                min={0}
-                                max={100}
+                                type="text"
+                                inputMode="decimal"
                                 value={item.discountPercent}
                                 onChange={(e) => {
-                                  const updated = [...items];
-                                  updated[idx].discountPercent = Number(e.target.value);
-                                  setItems(updated);
+                                  const val = e.target.value;
+                                  if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                                    const updated = [...items];
+                                    updated[idx].discountPercent = val;
+                                    setItems(updated);
+                                  }
                                 }}
                                 className="w-16 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900"
                               />
@@ -838,12 +849,16 @@ export default function PurchasePage() {
                         Freight / Delivery Charges (₹)
                       </label>
                       <input
-                        type="number"
-                        min={0}
+                        type="text"
+                        inputMode="decimal"
                         value={freight}
-                        onChange={(e) => setFreight(Number(e.target.value))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFreight(val);
+                          }
+                        }}
                         className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500"
-                        placeholder="0"
                       />
                     </div>
                     <p className="text-[10px] text-slate-500 leading-tight">

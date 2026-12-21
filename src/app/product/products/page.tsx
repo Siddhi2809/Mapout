@@ -87,10 +87,10 @@ export default function ProductsPage() {
     discount: '0',
     gstPercent: '18',
     hsnSac: '85444290',
-    openingStock: '0',
-    currentStock: '0',
-    minStock: '10',
-    maxStock: '500',
+    openingStock: '',
+    currentStock: '',
+    minStock: '',
+    maxStock: '',
     imageUrl: '',
     status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE',
     compatibilityItems: [{ compatibleItem: '', notes: '' }],
@@ -99,8 +99,8 @@ export default function ProductsPage() {
       rawMaterialName: string;
       sku: string;
       unit: string;
-      quantityUsed: number;
-      wastagePercent: number;
+      quantityUsed: string | number;
+      wastagePercent: string | number;
       notes: string;
     }[],
   });
@@ -172,8 +172,8 @@ export default function ProductsPage() {
           rawMaterialName: '',
           sku: '',
           unit: '',
-          quantityUsed: '' as any,
-          wastagePercent: '' as any,
+          quantityUsed: '',
+          wastagePercent: '',
           notes: '',
         },
       ],
@@ -313,8 +313,8 @@ export default function ProductsPage() {
           rawMaterialName: '',
           sku: '',
           unit: '',
-          quantityUsed: '' as any,
-          wastagePercent: '' as any,
+          quantityUsed: '',
+          wastagePercent: '',
           notes: '',
         },
       ],
@@ -996,23 +996,18 @@ export default function ProductsPage() {
                             <label className="block text-slate-700 text-[10px] mb-1 font-semibold">Quantity Size / Used</label>
                             <div className="flex items-center gap-1.5">
                               <input
-                                type="number"
-                                step="1"
-                                min="0"
-                                placeholder="0"
-                                value={item.quantityUsed === 0 ? '' : item.quantityUsed}
-                                onKeyDown={(e) => {
-                                  if (e.key === '.' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-') {
-                                    e.preventDefault();
+                                type="text"
+                                inputMode="numeric"
+                                value={item.quantityUsed}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  if (raw === '' || /^\d*$/.test(raw)) {
+                                    const updated = [...formData.rawMaterialQuantities];
+                                    updated[idx].quantityUsed = raw;
+                                    setFormData({ ...formData, rawMaterialQuantities: updated });
                                   }
                                 }}
-                                onChange={(e) => {
-                                  const raw = e.target.value.replace(/[^0-9]/g, '');
-                                  const updated = [...formData.rawMaterialQuantities];
-                                  updated[idx].quantityUsed = raw === '' ? 0 : parseInt(raw, 10);
-                                  setFormData({ ...formData, rawMaterialQuantities: updated });
-                                }}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white no-spinner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
                               />
                               <span className="text-[11px] font-mono text-emerald-700 shrink-0 font-bold">{item.unit}</span>
                             </div>
@@ -1021,23 +1016,18 @@ export default function ProductsPage() {
                           <div className="sm:col-span-2">
                             <label className="block text-slate-700 text-[10px] mb-1 font-semibold">Wastage %</label>
                             <input
-                              type="number"
-                              step="1"
-                              min="0"
-                              placeholder="0"
-                              value={item.wastagePercent === 0 ? '' : item.wastagePercent}
-                              onKeyDown={(e) => {
-                                if (e.key === '.' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-') {
-                                  e.preventDefault();
+                              type="text"
+                              inputMode="numeric"
+                              value={item.wastagePercent}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw === '' || /^\d*$/.test(raw)) {
+                                  const updated = [...formData.rawMaterialQuantities];
+                                  updated[idx].wastagePercent = raw;
+                                  setFormData({ ...formData, rawMaterialQuantities: updated });
                                 }
                               }}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/[^0-9]/g, '');
-                                const updated = [...formData.rawMaterialQuantities];
-                                updated[idx].wastagePercent = raw === '' ? 0 : parseInt(raw, 10);
-                                setFormData({ ...formData, rawMaterialQuantities: updated });
-                              }}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white no-spinner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
                             />
                           </div>
 
@@ -1148,11 +1138,14 @@ export default function ProductsPage() {
                     <div>
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Opening Stock *</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={formData.openingStock}
                         onChange={(e) => {
                           const val = e.target.value;
-                          setFormData({ ...formData, openingStock: val, currentStock: val });
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFormData({ ...formData, openingStock: val, currentStock: val });
+                          }
                         }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
                       />
@@ -1160,27 +1153,45 @@ export default function ProductsPage() {
                     <div>
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Current Stock *</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={formData.currentStock}
-                        onChange={(e) => setFormData({ ...formData, currentStock: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFormData({ ...formData, currentStock: val });
+                          }
+                        }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
                       />
                     </div>
                     <div>
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Minimum Stock Level *</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={formData.minStock}
-                        onChange={(e) => setFormData({ ...formData, minStock: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFormData({ ...formData, minStock: val });
+                          }
+                        }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
                       />
                     </div>
                     <div>
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Maximum Stock Limit *</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={formData.maxStock}
-                        onChange={(e) => setFormData({ ...formData, maxStock: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFormData({ ...formData, maxStock: val });
+                          }
+                        }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
                       />
                     </div>
@@ -1194,22 +1205,30 @@ export default function ProductsPage() {
                     <div>
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Purchase Cost (₹)</label>
                       <input
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
+                        type="text"
+                        inputMode="decimal"
                         value={formData.purchaseCost}
-                        onChange={(e) => setFormData({ ...formData, purchaseCost: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFormData({ ...formData, purchaseCost: val });
+                          }
+                        }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
                       />
                     </div>
                     <div>
                       <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Selling Price (₹)</label>
                       <input
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
+                        type="text"
+                        inputMode="decimal"
                         value={formData.sellingPrice}
-                        onChange={(e) => setFormData({ ...formData, sellingPrice: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            setFormData({ ...formData, sellingPrice: val });
+                          }
+                        }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white"
                       />
                     </div>

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { PRODUCT_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
-import { SalesOrderItem } from '@/types/erp';
+import { SalesOrder, SalesOrderItem } from '@/types/erp';
 import { ProductSearchInput } from '@/components/product/ProductSearchInput';
 import {
   ShoppingCart,
@@ -17,12 +17,13 @@ import {
   Package,
   Calendar,
   Truck,
+  RotateCcw,
 } from 'lucide-react';
 
 interface OrderLineDraft {
   productId: string;
-  quantity: number;
-  unitPrice: number;
+  quantity: string | number;
+  unitPrice: string | number;
 }
 
 export default function AmazonSaleOrdersPage() {
@@ -30,6 +31,7 @@ export default function AmazonSaleOrdersPage() {
     salesOrders,
     products,
     createSalesOrderFull,
+    updateSalesOrderStatusFull,
     refreshSalesOrdersFromDB,
   } = useERP();
 
@@ -48,10 +50,16 @@ export default function AmazonSaleOrdersPage() {
   const [uploadedImageUrl, setUploadedImageUrl] = useState('');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [lines, setLines] = useState<OrderLineDraft[]>([
-    { productId: '', quantity: '' as any, unitPrice: '' as any },
+    { productId: '', quantity: '', unitPrice: '' },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Return Order Modal State
+  const [returningOrder, setReturningOrder] = useState<SalesOrder | null>(null);
+  const [returnReason, setReturnReason] = useState('');
+  const [isReturning, setIsReturning] = useState(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
 
   const amazonOrders = useMemo(() => {
     return salesOrders
@@ -88,6 +96,66 @@ export default function AmazonSaleOrdersPage() {
     [amazonOrders]
   );
 
+  const returnedOrdersCount = useMemo(
+    () => amazonOrders.filter((o) => (o.orderStatus || '').toLowerCase() === 'returned').length,
+    [amazonOrders]
+  );
+
+  const openReturnModal = (order: SalesOrder) => {
+    setReturningOrder(order);
+    setReturnReason('');
+    setReturnError(null);
+  };
+
+  const handleConfirmReturnOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!returningOrder) return;
+    setIsReturning(true);
+    setReturnError(null);
+
+    const remarksText = returnReason.trim()
+      ? `Return Reason: ${returnReason.trim()}`
+      : 'Marked as Return Order';
+
+    try {
+      const res = await fetch('/api/sales-orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: returningOrder.id,
+          orderNumber: returningOrder.orderNumber,
+          orderStatus: 'Returned',
+          productTeamRemarks: remarksText,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data?.success === false) {
+        setReturnError(data?.message || 'Failed to mark order as returned.');
+        setIsReturning(false);
+        return;
+      }
+
+      updateSalesOrderStatusFull(
+        returningOrder.id,
+        'Returned',
+        undefined,
+        undefined,
+        remarksText,
+        'Product Team'
+      );
+
+      setSuccessMsg(`Amazon order ${returningOrder.orderNumber} marked as Return Order.`);
+      setTimeout(() => setSuccessMsg(null), 4000);
+      setReturningOrder(null);
+      setReturnReason('');
+      refreshSalesOrdersFromDB?.();
+    } catch (err: any) {
+      setReturnError(err?.message || 'Failed to mark order as returned.');
+    } finally {
+      setIsReturning(false);
+    }
+  };
+
   const openCreateModal = () => {
     setOrderNumber(`AMZ-${Date.now().toString().slice(-6)}`);
     setCustomerName('Amazon Customer');
@@ -95,7 +163,7 @@ export default function AmazonSaleOrdersPage() {
     setPaymentMode('Prepaid');
     setShippingDetails('');
     setNotes('');
-    setLines([{ productId: '', quantity: '' as any, unitPrice: '' as any }]);
+    setLines([{ productId: '', quantity: '', unitPrice: '' }]);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -120,7 +188,7 @@ export default function AmazonSaleOrdersPage() {
   };
 
   const addLine = () => {
-    setLines((prev) => [...prev, { productId: '', quantity: 1, unitPrice: 0 }]);
+    setLines((prev) => [...prev, { productId: '', quantity: '', unitPrice: '' }]);
   };
 
   const removeLine = (index: number) => {
@@ -132,7 +200,7 @@ export default function AmazonSaleOrdersPage() {
     e.preventDefault();
     setFormError(null);
 
-    const validLines = lines.filter((l) => l.productId && l.quantity > 0);
+    const validLines = lines.filter((l) => l.productId && Number(l.quantity) > 0);
     if (validLines.length === 0) {
       setFormError('Please select at least one product with quantity greater than 0.');
       return;
@@ -231,7 +299,7 @@ export default function AmazonSaleOrdersPage() {
         )}
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-medium text-slate-500 uppercase">Total Amazon Orders</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{amazonOrders.length}</p>
@@ -245,6 +313,13 @@ export default function AmazonSaleOrdersPage() {
             <p className="text-2xl font-bold text-slate-900 mt-1">
               ₹{totalRevenue.toLocaleString('en-IN')}
             </p>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-sm">
+            <p className="text-xs font-medium text-rose-600 uppercase flex items-center gap-1.5">
+              <RotateCcw className="w-3.5 h-3.5" />
+              Return Orders
+            </p>
+            <p className="text-2xl font-bold text-rose-700 mt-1">{returnedOrdersCount}</p>
           </div>
         </div>
 
@@ -289,20 +364,24 @@ export default function AmazonSaleOrdersPage() {
                   <th className="px-4 py-3">Buyer / Customer</th>
                   <th className="px-4 py-3">Products & Qty</th>
                   <th className="px-4 py-3">Payment</th>
+                  <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Shipping / Tracking</th>
                   <th className="px-4 py-3 text-right">Amount</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {amazonOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
                       No Amazon sale orders recorded yet. Click &quot;Record Amazon Order&quot; to add one.
                     </td>
                   </tr>
                 ) : (
-                  amazonOrders.map((order) => (
-                    <tr key={order.id} className="hover:bg-slate-50/70">
+                  amazonOrders.map((order) => {
+                    const isReturned = (order.orderStatus || '').toLowerCase() === 'returned';
+                    return (
+                    <tr key={order.id} className={`hover:bg-slate-50/70 ${isReturned ? 'bg-rose-50/30' : ''}`}>
                       <td className="px-4 py-3 font-medium text-slate-900">
                         {order.orderNumber}
                       </td>
@@ -329,6 +408,21 @@ export default function AmazonSaleOrdersPage() {
                           {order.paymentMode || 'Prepaid'}
                         </span>
                       </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${isReturned
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-blue-50 text-blue-700'
+                            }`}
+                        >
+                          {order.orderStatus || 'Confirmed'}
+                        </span>
+                        {isReturned && order.productTeamRemarks && (
+                          <p className="text-[11px] text-rose-600 mt-0.5 max-w-[160px] truncate" title={order.productTeamRemarks}>
+                            {order.productTeamRemarks}
+                          </p>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-slate-600 text-xs">
                         {order.shippingDetails ? (
                           <span className="inline-flex items-center gap-1">
@@ -342,8 +436,26 @@ export default function AmazonSaleOrdersPage() {
                       <td className="px-4 py-3 text-right font-semibold text-slate-900">
                         ₹{(order.grandTotal || order.totalAmount || 0).toLocaleString('en-IN')}
                       </td>
+                      <td className="px-4 py-3 text-right">
+                        {isReturned ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600">
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Returned
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openReturnModal(order)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Return Order
+                          </button>
+                        )}
+                      </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -454,25 +566,30 @@ export default function AmazonSaleOrdersPage() {
                       </div>
                       <div className="col-span-2">
                         <input
-                          type="number"
-                          min={1}
-                          value={line.quantity || ''}
-                          onChange={(e) =>
-                            handleLineChange(index, 'quantity', e.target.value === '' ? ('' as any) : Number(e.target.value))
-                          }
+                          type="text"
+                          inputMode="decimal"
+                          value={line.quantity}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              handleLineChange(index, 'quantity', val);
+                            }
+                          }}
                           placeholder="Qty"
                           className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
                       </div>
                       <div className="col-span-3">
                         <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={line.unitPrice || ''}
-                          onChange={(e) =>
-                            handleLineChange(index, 'unitPrice', e.target.value === '' ? ('' as any) : Number(e.target.value))
-                          }
+                          type="text"
+                          inputMode="decimal"
+                          value={line.unitPrice}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              handleLineChange(index, 'unitPrice', val);
+                            }
+                          }}
                           placeholder="Amazon Price (₹)"
                           className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-200 rounded-lg"
                         />
@@ -575,6 +692,81 @@ export default function AmazonSaleOrdersPage() {
                   className="px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700"
                 >
                   Create Order &amp; Deduct Stock
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Return Order Modal */}
+      {returningOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <RotateCcw className="w-5 h-5 text-rose-600" />
+                Return Amazon Order
+              </h2>
+              <button
+                onClick={() => setReturningOrder(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmReturnOrder} className="p-6 space-y-4">
+              {returnError && (
+                <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{returnError}</span>
+                </div>
+              )}
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Order #</span>
+                  <span className="font-semibold text-slate-900">{returningOrder.orderNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Buyer</span>
+                  <span className="font-medium text-slate-800">{returningOrder.customerName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Order Amount</span>
+                  <span className="font-semibold text-slate-900">
+                    ₹{(returningOrder.grandTotal || returningOrder.totalAmount || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Return Reason / Remarks (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  placeholder="e.g. Customer cancelled, damaged in transit..."
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setReturningOrder(null)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isReturning}
+                  className="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {isReturning ? 'Saving...' : 'Confirm Return Order'}
                 </button>
               </div>
             </form>

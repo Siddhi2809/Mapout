@@ -1051,7 +1051,7 @@ export default function CustomersPage() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                      <div>
+                      {/* <div>
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">City</label>
                         <input
                           type="text"
@@ -1070,7 +1070,7 @@ export default function CustomersPage() {
                           placeholder="e.g. Maharashtra"
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
                         />
-                      </div>
+                      </div> */}
                       <div>
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Pincode</label>
                         <input
