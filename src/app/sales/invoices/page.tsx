@@ -1381,14 +1381,50 @@ export default function InvoicesPage() {
             cust?.name ||
             selectedInvoice.customerName ||
             'NA';
-          const buyerAddress = selectedInvoice.billingAddress || cust?.address || 'NA';
-          const buyerCity: string = selectedInvoice.billingCity?.trim() || '';
-          const buyerPincode: string = selectedInvoice.billingPincode?.trim() || '';
-          const buyerState: string = selectedInvoice.billingState?.trim() || '';
-          const consigneeAddress = selectedInvoice.shippingAddress || buyerAddress;
-          const consigneeCity: string = selectedInvoice.shippingCity?.trim() || buyerCity;
-          const consigneePincode: string = selectedInvoice.shippingPincode?.trim() || buyerPincode;
-          const consigneeState: string = selectedInvoice.shippingState?.trim() || buyerState;
+          const buyerAddress =
+            selectedInvoice.billingAddress ||
+            linkedQuote?.billingAddress ||
+            cust?.billingAddress ||
+            cust?.address ||
+            'NA';
+          const buyerCity: string =
+            selectedInvoice.billingCity?.trim() ||
+            linkedQuote?.billingCity?.trim() ||
+            cust?.billingCity?.trim() ||
+            cust?.city?.trim() ||
+            '';
+          const buyerPincode: string =
+            selectedInvoice.billingPincode?.trim() ||
+            linkedQuote?.billingPincode?.trim() ||
+            cust?.billingPincode?.trim() ||
+            cust?.pincode?.trim() ||
+            '';
+          const buyerState: string =
+            selectedInvoice.billingState?.trim() ||
+            linkedQuote?.billingState?.trim() ||
+            cust?.billingState?.trim() ||
+            cust?.state?.trim() ||
+            '';
+          const consigneeAddress =
+            selectedInvoice.shippingAddress ||
+            linkedQuote?.shippingAddress ||
+            cust?.shippingAddress ||
+            buyerAddress;
+          const consigneeCity: string =
+            selectedInvoice.shippingCity?.trim() ||
+            linkedQuote?.shippingCity?.trim() ||
+            cust?.shippingCity?.trim() ||
+            buyerCity;
+          const consigneePincode: string =
+            selectedInvoice.shippingPincode?.trim() ||
+            linkedQuote?.shippingPincode?.trim() ||
+            cust?.shippingPincode?.trim() ||
+            buyerPincode;
+          const consigneeState: string =
+            selectedInvoice.shippingState?.trim() ||
+            linkedQuote?.shippingState?.trim() ||
+            cust?.shippingState?.trim() ||
+            buyerState;
           const consigneeGstin =
             selectedInvoice.gstNumber?.trim() ||
             cust?.gstin?.trim() ||

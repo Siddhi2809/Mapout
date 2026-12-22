@@ -163,14 +163,50 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
     linkedCust?.name ||
     invoice.customerName ||
     'NA';
-  const buyerAddress = invoice.billingAddress || linkedCust?.address || 'NA';
-  const buyerCity: string = invoice.billingCity?.trim() || '';
-  const buyerPincode: string = invoice.billingPincode?.trim() || '';
-  const buyerState: string = invoice.billingState?.trim() || '';
-  const consigneeAddress = invoice.shippingAddress || buyerAddress;
-  const consigneeCity: string = invoice.shippingCity?.trim() || buyerCity;
-  const consigneePincode: string = invoice.shippingPincode?.trim() || buyerPincode;
-  const consigneeState: string = invoice.shippingState?.trim() || buyerState;
+  const buyerAddress =
+    invoice.billingAddress ||
+    linkedQuote?.billingAddress ||
+    linkedCust?.billingAddress ||
+    linkedCust?.address ||
+    'NA';
+  const buyerCity: string =
+    invoice.billingCity?.trim() ||
+    linkedQuote?.billingCity?.trim() ||
+    linkedCust?.billingCity?.trim() ||
+    linkedCust?.city?.trim() ||
+    '';
+  const buyerPincode: string =
+    invoice.billingPincode?.trim() ||
+    linkedQuote?.billingPincode?.trim() ||
+    linkedCust?.billingPincode?.trim() ||
+    linkedCust?.pincode?.trim() ||
+    '';
+  const buyerState: string =
+    invoice.billingState?.trim() ||
+    linkedQuote?.billingState?.trim() ||
+    linkedCust?.billingState?.trim() ||
+    linkedCust?.state?.trim() ||
+    '';
+  const consigneeAddress =
+    invoice.shippingAddress ||
+    linkedQuote?.shippingAddress ||
+    linkedCust?.shippingAddress ||
+    buyerAddress;
+  const consigneeCity: string =
+    invoice.shippingCity?.trim() ||
+    linkedQuote?.shippingCity?.trim() ||
+    linkedCust?.shippingCity?.trim() ||
+    buyerCity;
+  const consigneePincode: string =
+    invoice.shippingPincode?.trim() ||
+    linkedQuote?.shippingPincode?.trim() ||
+    linkedCust?.shippingPincode?.trim() ||
+    buyerPincode;
+  const consigneeState: string =
+    invoice.shippingState?.trim() ||
+    linkedQuote?.shippingState?.trim() ||
+    linkedCust?.shippingState?.trim() ||
+    buyerState;
   const consigneeGstin =
     invoice.gstNumber?.trim() ||
     linkedCust?.gstin?.trim() ||

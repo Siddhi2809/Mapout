@@ -537,20 +537,29 @@ function QuotationsPageContent() {
     );
     setFormNotes(q.notes || '');
     setFormTerms(q.termsAndConditions || '');
-    setFormBillingAddress(q.billingAddress || '');
-    setFormBillingCity(q.billingCity || '');
-    setFormBillingState(q.billingState || '');
-    setFormBillingPincode(q.billingPincode || '');
-    const sAddr = q.shippingAddress || '';
-    const sCity = q.shippingCity || '';
-    const sState = q.shippingState || '';
-    const sPin = q.shippingPincode || '';
+    const matchedCust = customers.find(
+      (c) =>
+        c.id === q.customerId ||
+        (q.customerNumber && (c.customerNumber === q.customerNumber || c.customerCode === q.customerNumber)) ||
+        (q.customerName &&
+          (c.companyName?.trim().toLowerCase() === q.customerName.trim().toLowerCase() ||
+            c.name?.trim().toLowerCase() === q.customerName.trim().toLowerCase()))
+    );
+    const bAddr = q.billingAddress || matchedCust?.billingAddress || matchedCust?.address || '';
+    const bCity = q.billingCity || matchedCust?.billingCity || matchedCust?.city || '';
+    const bState = q.billingState || matchedCust?.billingState || matchedCust?.state || '';
+    const bPin = q.billingPincode || matchedCust?.billingPincode || matchedCust?.pincode || '';
+    const sAddr = q.shippingAddress || matchedCust?.shippingAddress || bAddr;
+    const sCity = q.shippingCity || matchedCust?.shippingCity || bCity;
+    const sState = q.shippingState || matchedCust?.shippingState || bState;
+    const sPin = q.shippingPincode || matchedCust?.shippingPincode || bPin;
+    setFormBillingAddress(bAddr);
+    setFormBillingCity(bCity);
+    setFormBillingState(bState);
+    setFormBillingPincode(bPin);
     const hasDiffShipping =
       Boolean(sAddr || sCity || sState || sPin) &&
-      (sAddr !== (q.billingAddress || '') ||
-        sCity !== (q.billingCity || '') ||
-        sState !== (q.billingState || '') ||
-        sPin !== (q.billingPincode || ''));
+      (sAddr !== bAddr || sCity !== bCity || sState !== bState || sPin !== bPin);
     setSameAsBilling(!hasDiffShipping);
     setFormShippingAddress(sAddr);
     setFormShippingCity(sCity);
@@ -797,14 +806,30 @@ function QuotationsPageContent() {
       termsAndConditions: formTerms,
       notes: formNotes,
       contactPerson: quoteCustomerOverride.contactPerson || customer?.contactPerson || customerName,
-      billingAddress: formBillingAddress.trim(),
-      billingCity: formBillingCity.trim(),
-      billingState: formBillingState.trim(),
-      billingPincode: formBillingPincode.trim(),
-      shippingAddress: (sameAsBilling ? formBillingAddress : formShippingAddress).trim(),
-      shippingCity: (sameAsBilling ? formBillingCity : formShippingCity).trim(),
-      shippingState: (sameAsBilling ? formBillingState : formShippingState).trim(),
-      shippingPincode: (sameAsBilling ? formBillingPincode : formShippingPincode).trim(),
+      billingAddress: (formBillingAddress || customer?.billingAddress || customer?.address || '').trim(),
+      billingCity: (formBillingCity || customer?.billingCity || customer?.city || '').trim(),
+      billingState: (formBillingState || customer?.billingState || customer?.state || '').trim(),
+      billingPincode: (formBillingPincode || customer?.billingPincode || customer?.pincode || '').trim(),
+      shippingAddress: (
+        sameAsBilling
+          ? formBillingAddress || customer?.billingAddress || customer?.address || ''
+          : formShippingAddress || customer?.shippingAddress || formBillingAddress || customer?.billingAddress || customer?.address || ''
+      ).trim(),
+      shippingCity: (
+        sameAsBilling
+          ? formBillingCity || customer?.billingCity || customer?.city || ''
+          : formShippingCity || customer?.shippingCity || formBillingCity || customer?.billingCity || customer?.city || ''
+      ).trim(),
+      shippingState: (
+        sameAsBilling
+          ? formBillingState || customer?.billingState || customer?.state || ''
+          : formShippingState || customer?.shippingState || formBillingState || customer?.billingState || customer?.state || ''
+      ).trim(),
+      shippingPincode: (
+        sameAsBilling
+          ? formBillingPincode || customer?.billingPincode || customer?.pincode || ''
+          : formShippingPincode || customer?.shippingPincode || formBillingPincode || customer?.billingPincode || customer?.pincode || ''
+      ).trim(),
       customerGst: quoteCustomerOverride.gstNumber || customer?.gstin || customer?.gstNumber || '',
       customerPhone: quoteCustomerOverride.phone || customer?.mobile || customer?.phone || '',
       deliveryTerms: formDeliveryTerms,
@@ -2671,18 +2696,35 @@ function QuotationsPageContent() {
               {/* Exact Paper Document Formatted Container (Matches User's Sunyash Quotation PDF) */}
               <div id="quotation-print-area" className="p-4 md:p-8 overflow-y-auto flex-1 font-sans text-slate-900 bg-slate-100 print:bg-white print:p-0 print:overflow-visible">
                 {(() => {
-                  const cust = customers.find((c) => c.id === selectedQuotation.customerId);
+                  const cust = customers.find(
+                    (c) =>
+                      c.id === selectedQuotation.customerId ||
+                      (selectedQuotation.customerNumber &&
+                        (c.customerNumber === selectedQuotation.customerNumber ||
+                          c.customerCode === selectedQuotation.customerNumber)) ||
+                      (selectedQuotation.customerName &&
+                        (c.companyName?.trim().toLowerCase() === selectedQuotation.customerName.trim().toLowerCase() ||
+                          c.name?.trim().toLowerCase() === selectedQuotation.customerName.trim().toLowerCase()))
+                  );
                   const accountName = selectedQuotation.customerName || cust?.name || 'N/A';
                   const contactName = selectedQuotation.contactPerson || cust?.contactPerson || 'N/A';
-                  const billAddress = selectedQuotation.billingAddress || '';
-                  const billCity = selectedQuotation.billingCity || '';
-                  const billState = selectedQuotation.billingState || '';
-                  const billPincode = selectedQuotation.billingPincode || '';
-                  const shipAddress = selectedQuotation.shippingAddress || billAddress;
-                  const shipCity = selectedQuotation.shippingCity || billCity;
-                  const shipState = selectedQuotation.shippingState || billState;
-                  const shipPincode = selectedQuotation.shippingPincode || billPincode;
-                  const gstNo = selectedQuotation.customerGst || cust?.gstNumber || 'N/A';
+                  const billAddress =
+                    selectedQuotation.billingAddress || cust?.billingAddress || cust?.address || '';
+                  const billCity =
+                    selectedQuotation.billingCity || cust?.billingCity || cust?.city || '';
+                  const billState =
+                    selectedQuotation.billingState || cust?.billingState || cust?.state || '';
+                  const billPincode =
+                    selectedQuotation.billingPincode || cust?.billingPincode || cust?.pincode || '';
+                  const shipAddress =
+                    selectedQuotation.shippingAddress || cust?.shippingAddress || billAddress;
+                  const shipCity =
+                    selectedQuotation.shippingCity || cust?.shippingCity || billCity;
+                  const shipState =
+                    selectedQuotation.shippingState || cust?.shippingState || billState;
+                  const shipPincode =
+                    selectedQuotation.shippingPincode || cust?.shippingPincode || billPincode;
+                  const gstNo = selectedQuotation.customerGst || cust?.gstNumber || cust?.gstin || 'N/A';
                   const phoneNo = selectedQuotation.customerPhone || cust?.mobile || cust?.phone || 'N/A';
 
                   const itemsTotal = (selectedQuotation.items || []).reduce((sum, it) => sum + (it.rate * it.quantity), 0);
@@ -2741,7 +2783,7 @@ function QuotationsPageContent() {
                             <div>
                               <div className="font-bold text-[13px] text-black uppercase mb-1">BILL TO:</div>
                               <div className="font-bold text-[13px] text-black mb-0.5">{accountName}</div>
-                              {billAddress && <div className="text-slate-800">{billAddress}</div>}
+                              {billAddress && <div className="text-slate-800 whitespace-pre-line">{billAddress}</div>}
                               {billCity && <div className="text-slate-800">{billCity}</div>}
                               {(billState || billPincode) && (
                                 <div className="text-slate-800">
@@ -2756,7 +2798,7 @@ function QuotationsPageContent() {
                             <div>
                               <div className="font-bold text-[13px] text-black uppercase mb-1">SHIP TO:</div>
                               <div className="font-bold text-[13px] text-black mb-0.5">{accountName}</div>
-                              {shipAddress && <div className="text-slate-800">{shipAddress}</div>}
+                              {shipAddress && <div className="text-slate-800 whitespace-pre-line">{shipAddress}</div>}
                               {shipCity && <div className="text-slate-800">{shipCity}</div>}
                               {(shipState || shipPincode) && (
                                 <div className="text-slate-800">
