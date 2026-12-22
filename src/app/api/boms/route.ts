@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const boms = await prisma.bOM.findMany({
@@ -81,9 +83,16 @@ export async function POST(request: Request) {
     const buildQty = Math.max(1, Number(body.version) || 1);
     const itemsList = Array.isArray(body.items) ? body.items : [];
 
+    const newBOMData = body;
+    let bomNumber = newBOMData.bomNumber || `BOM-${Date.now()}`;
+    const existingNum = await prisma.bOM.findUnique({ where: { bomNumber } }).catch(() => null);
+    if (existingNum) {
+      bomNumber = `${bomNumber}-${Date.now().toString().slice(-4)}`;
+    }
+
     const newBOM = await prisma.bOM.create({
       data: {
-        bomNumber: body.bomNumber || `BOM-${Date.now()}`,
+        bomNumber,
         productId: body.productId,
         productName: body.productName,
         version: buildQty,

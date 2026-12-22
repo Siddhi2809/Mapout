@@ -5385,23 +5385,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
     ]);
 
-    // Deduct used raw materials from raw material inventory (deduct ONLY the used amount, e.g. 5 or 20)
-    if (prod.rawMaterialQuantities && prod.rawMaterialQuantities.length > 0) {
-      setRawMaterials((prev) => {
-        let updatedRMs = [...prev];
-        prod.rawMaterialQuantities!.forEach((rmq) => {
-          const usedAmount = Number(rmq.quantityUsed || 0);
-          if (usedAmount > 0) {
-            updatedRMs = updatedRMs.map((rm) =>
-              rm.id === rmq.rawMaterialId || rm.sku === rmq.sku || rm.name.toLowerCase() === (rmq.rawMaterialName || '').toLowerCase()
-                ? { ...rm, currentStock: Math.max(0, rm.currentStock - usedAmount) }
-                : rm
-            );
-          }
-        });
-        return updatedRMs;
-      });
-    }
+    // Raw material quantities are saved on the product only (no deduction at product creation time).
+    // Raw materials are deducted when creating a BOM or updating/increasing stock from /product/stock.
 
     if (prod.currentStock > 0) {
       const tx: FinishedGoodsStockTransaction = {
@@ -5487,55 +5472,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .catch(() => null);
       })
       .catch((err) => console.warn('Failed to sync updated product to DB:', err));
-
-    if (updated.rawMaterialQuantities && Array.isArray(updated.rawMaterialQuantities)) {
-      const targetProd = products.find((p) => p.id === id);
-      const prevQuantities = targetProd?.rawMaterialQuantities || [];
-
-      setRawMaterials((prev) => {
-        let updatedRMs = [...prev];
-        updated.rawMaterialQuantities!.forEach((rmq) => {
-          const prevItem = prevQuantities.find(
-            (p) =>
-              (rmq.rawMaterialId && p.rawMaterialId === rmq.rawMaterialId) ||
-              (rmq.sku && p.sku === rmq.sku) ||
-              (rmq.rawMaterialName && p.rawMaterialName && p.rawMaterialName.toLowerCase() === rmq.rawMaterialName.toLowerCase())
-          );
-          const prevUsed = prevItem ? Number(prevItem.quantityUsed || 0) : 0;
-          const currentUsed = Number(rmq.quantityUsed || 0);
-          const delta = currentUsed - prevUsed;
-          if (delta !== 0) {
-            updatedRMs = updatedRMs.map((rm) =>
-              rm.id === rmq.rawMaterialId || rm.sku === rmq.sku || rm.name.toLowerCase() === (rmq.rawMaterialName || '').toLowerCase()
-                ? { ...rm, currentStock: Math.max(0, rm.currentStock - delta) }
-                : rm
-            );
-          }
-        });
-
-        // Restore stock for any raw materials that were removed from the product
-        prevQuantities.forEach((prevItem) => {
-          const stillPresent = updated.rawMaterialQuantities!.some(
-            (q) =>
-              (prevItem.rawMaterialId && q.rawMaterialId === prevItem.rawMaterialId) ||
-              (prevItem.sku && q.sku === prevItem.sku) ||
-              (prevItem.rawMaterialName && q.rawMaterialName && q.rawMaterialName.toLowerCase() === prevItem.rawMaterialName.toLowerCase())
-          );
-          if (!stillPresent) {
-            const restoreQty = Number(prevItem.quantityUsed || 0);
-            if (restoreQty > 0) {
-              updatedRMs = updatedRMs.map((rm) =>
-                rm.id === prevItem.rawMaterialId || rm.sku === prevItem.sku || rm.name.toLowerCase() === (prevItem.rawMaterialName || '').toLowerCase()
-                  ? { ...rm, currentStock: rm.currentStock + restoreQty }
-                  : rm
-              );
-            }
-          }
-        });
-
-        return updatedRMs;
-      });
-    }
 
     return { success: true };
   };
@@ -5738,13 +5674,13 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           );
         }
         // Sync updated product and raw material stock from DB
-        fetch('/api/products')
+        fetch(`/api/products?_t=${Date.now()}`, { cache: 'no-store' })
           .then((r) => r.json())
           .then((pRes) => {
             if (pRes?.success && Array.isArray(pRes.data)) setProducts(pRes.data);
           })
           .catch(() => null);
-        fetch('/api/raw-materials')
+        fetch(`/api/raw-materials?_t=${Date.now()}`, { cache: 'no-store' })
           .then((r) => r.json())
           .then((rmRes) => {
             if (rmRes?.success && Array.isArray(rmRes.data)) setRawMaterials(rmRes.data);
@@ -5758,7 +5694,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshBOMsFromDB = async () => {
     try {
-      const res = await fetch('/api/boms');
+      const res = await fetch(`/api/boms?_t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
       if (data?.success && Array.isArray(data.data)) {
         setBoms(data.data);
@@ -6462,11 +6398,10 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const enrichedProd = enrichedProducts.find((p) => p.id === prod.id || p.sku === prod.sku);
       const prevQty = enrichedProd ? enrichedProd.currentStock : prod.currentStock;
-      const rawPrevQty = enrichedProd ? enrichedProd._rawStock : prevQty;
       const diff = qty - prevQty;
-      // Persist the delta into openingStock so every login, device, and page (/product/products, /product/finished-goods, /stock) sees the updated stock
-      const deficitFix = rawPrevQty < 0 ? -rawPrevQty : 0;
-      const updatedOpeningStock = Math.max(0, (prod.openingStock ?? prod.currentStock ?? 0) + diff + deficitFix);
+      // Directly sync both currentStock and openingStock to the updated stock quantity
+      // so /product/stock, /product/products, and /product/finished-goods stay identical
+      const updatedOpeningStock = qty;
 
       // 1. Single source of truth update in state for both products and finishedGoods
       setProducts((prev) =>
@@ -6488,7 +6423,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         )
       );
 
-      // 2. Persist to Prisma DB API in background
+      // 2. Persist to Prisma DB API (with raw material deduction when stock increases) and sync returned record
       fetch('/api/products', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -6498,8 +6433,29 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           productCode: prod.productCode,
           currentStock: qty,
           openingStock: updatedOpeningStock,
+          deductRawMaterialsForDelta: true,
         }),
-      }).catch((err) => console.warn('Failed to sync updated Product stock to DB:', err));
+      })
+        .then((res) => res.json())
+        .then((resData) => {
+          if (resData?.success && resData.data?.id) {
+            setProducts((prev) =>
+              prev.map((p) =>
+                p.id === prod.id || p.sku === prod.sku ? { ...p, ...resData.data } : p
+              )
+            );
+          }
+          // Refresh raw materials from DB so reduced stock reflects immediately
+          fetch(`/api/raw-materials?_t=${Date.now()}`, { cache: 'no-store' })
+            .then((r) => r.json())
+            .then((rmRes) => {
+              if (rmRes?.success && Array.isArray(rmRes.data)) {
+                setRawMaterials(rmRes.data);
+              }
+            })
+            .catch(() => null);
+        })
+        .catch((err) => console.warn('Failed to sync updated Product stock to DB:', err));
 
       // 3. Create Stock Adjustment history record
       const newAdj: StockAdjustment = {

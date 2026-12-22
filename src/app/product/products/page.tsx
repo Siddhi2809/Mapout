@@ -740,7 +740,7 @@ export default function ProductsPage() {
                     .flatMap((so: any) => so.items || [])
                     .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name)
                     .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
-                  const availableStock = Math.max(0, (p.openingStock ?? p.currentStock ?? 0) - soldOrdersCount);
+                  const availableStock = p.currentStock ?? p.openingStock ?? 0;
                   const isLow = availableStock <= p.minStock;
                   const activeBOM = boms.find((b) => b.productId === p.id && b.status === 'Active') || boms.find((b) => b.productId === p.id);
                   const rmQuantities = p.rawMaterialQuantities && p.rawMaterialQuantities.length > 0
@@ -790,10 +790,7 @@ export default function ProductsPage() {
                       </td>
                       <td className="p-3.5 text-right font-black font-mono text-emerald-700 text-sm">
                         <span className={isLow ? 'text-amber-700 font-extrabold' : 'text-emerald-700'}>
-                          {(() => {
-                            const totalSales = (p.salesCount && p.salesCount > 0) ? p.salesCount : soldOrdersCount;
-                            return Math.max(0, (Number(p.openingStock) || 0) + (Number(p.returnCount) || 0) - totalSales);
-                          })()}
+                          {availableStock}
                         </span>
                       </td>
                       <td className="p-3.5 text-right text-slate-600 font-medium">{p.minStock}</td>

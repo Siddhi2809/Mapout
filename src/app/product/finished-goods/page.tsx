@@ -127,8 +127,11 @@ export default function FinishedGoodsPage() {
       )
       .reduce((acc: number, a: any) => acc + (a.difference || 0), 0);
 
-    // 6. Net Available Stock: Opening Stock + Returns - Total Sales
-    const currentStock = Math.max(0, openingStock + returnedCount - soldCount);
+    // 6. Net Available Stock: use synced DB currentStock as single source of truth
+    const currentStock =
+      p.currentStock !== undefined && p.currentStock !== null
+        ? p.currentStock
+        : Math.max(0, openingStock + returnedCount - soldCount);
 
     const isLow = currentStock <= p.minStock;
 

@@ -171,31 +171,8 @@ export async function POST(request: Request) {
       },
     }).catch(() => null);
 
-    // Deduct used raw materials from raw material inventory (BOM is created manually)
-    if (Array.isArray(rmQuantities) && rmQuantities.length > 0) {
-      // Deduct used raw materials from raw material inventory (deduct ONLY the used amount, e.g. 5 or 20)
-      for (const rmq of rmQuantities) {
-        const usedAmount = Number(rmq.quantityUsed || 0);
-        if (usedAmount > 0) {
-          const targetRM = await prisma.rawMaterial.findFirst({
-            where: {
-              OR: [
-                ...(rmq.rawMaterialId ? [{ id: rmq.rawMaterialId }] : []),
-                ...(rmq.sku ? [{ sku: rmq.sku }] : []),
-                ...(rmq.rawMaterialName ? [{ name: rmq.rawMaterialName }] : []),
-              ],
-            },
-          });
-          if (targetRM) {
-            const newRMStock = Math.max(0, targetRM.currentStock - usedAmount);
-            await prisma.rawMaterial.update({
-              where: { id: targetRM.id },
-              data: { currentStock: newRMStock },
-            });
-          }
-        }
-      }
-    }
+    // Raw material quantities are saved on the product as a recipe only.
+    // Raw materials are deducted when creating a BOM or increasing stock from /product/stock.
 
     return NextResponse.json({
       success: true,
@@ -365,78 +342,75 @@ export async function PUT(request: Request) {
       }).catch(() => null);
     }
 
-    // Handle Raw Material Quantities stock adjustment (BOM is created/updated manually)
-    if (Array.isArray(rmQuantities)) {
-      if (rmQuantities.length > 0) {
-        // Adjust raw material stock based on difference (delta) in quantityUsed (only minus used amount)
-        let prevQuantities: any[] = [];
+    // Deduct raw materials ONLY when stock is increased from the Stock page (/product/stock or /stock)
+    if (body.deductRawMaterialsForDelta === true && data.currentStock !== undefined) {
+      const nextStock = parseFloat(data.currentStock);
+      const prevStock = Number(existing.currentStock ?? 0);
+      const stockDelta = nextStock - prevStock;
+
+      if (!isNaN(stockDelta) && stockDelta > 0) {
+        let recipeItems: any[] = [];
         try {
-          prevQuantities = existing.rawMaterialQuantities ? JSON.parse(existing.rawMaterialQuantities) : [];
+          const parsed = existing.rawMaterialQuantities
+            ? JSON.parse(existing.rawMaterialQuantities)
+            : [];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            recipeItems = parsed;
+          }
         } catch {
-          prevQuantities = [];
+          recipeItems = [];
         }
 
-        for (const rmq of rmQuantities) {
-          const prevItem = Array.isArray(prevQuantities)
-            ? prevQuantities.find(
-                (p: any) =>
-                  (rmq.rawMaterialId && p.rawMaterialId === rmq.rawMaterialId) ||
-                  (rmq.sku && p.sku === rmq.sku) ||
-                  (rmq.rawMaterialName && p.rawMaterialName && p.rawMaterialName.toLowerCase() === rmq.rawMaterialName.toLowerCase())
-              )
-            : null;
-          const prevUsed = prevItem ? Number(prevItem.quantityUsed || 0) : 0;
-          const currentUsed = Number(rmq.quantityUsed || 0);
-          const delta = currentUsed - prevUsed;
+        // Fallback to active BOM items if product has no inline rawMaterialQuantities
+        if (recipeItems.length === 0) {
+          const activeBOM =
+            (await prisma.bOM.findFirst({
+              where: {
+                OR: [
+                  { productId: existing.id },
+                  ...(existing.sku ? [{ productId: existing.sku }] : []),
+                  ...(existing.productCode ? [{ productId: existing.productCode }] : []),
+                  { productName: existing.name },
+                ],
+                status: 'Active',
+              },
+              include: { items: true },
+            })) ||
+            (await prisma.bOM.findFirst({
+              where: {
+                OR: [
+                  { productId: existing.id },
+                  ...(existing.sku ? [{ productId: existing.sku }] : []),
+                  ...(existing.productCode ? [{ productId: existing.productCode }] : []),
+                  { productName: existing.name },
+                ],
+              },
+              include: { items: true },
+            }));
+          if (activeBOM?.items?.length) {
+            recipeItems = activeBOM.items;
+          }
+        }
 
-          if (delta !== 0) {
+        for (const item of recipeItems) {
+          const perUnitQty = Number(item.quantityUsed ?? item.quantity ?? 0);
+          const deductAmount = perUnitQty * stockDelta;
+          if (deductAmount > 0) {
             const targetRM = await prisma.rawMaterial.findFirst({
               where: {
                 OR: [
-                  ...(rmq.rawMaterialId ? [{ id: rmq.rawMaterialId }] : []),
-                  ...(rmq.sku ? [{ sku: rmq.sku }] : []),
-                  ...(rmq.rawMaterialName ? [{ name: rmq.rawMaterialName }] : []),
+                  ...(item.rawMaterialId ? [{ id: item.rawMaterialId }] : []),
+                  ...(item.sku ? [{ sku: item.sku }] : []),
+                  ...(item.rawMaterialName ? [{ name: item.rawMaterialName }] : []),
                 ],
               },
             });
             if (targetRM) {
-              const newRMStock = Math.max(0, targetRM.currentStock - delta);
+              const newRMStock = Math.max(0, targetRM.currentStock - deductAmount);
               await prisma.rawMaterial.update({
                 where: { id: targetRM.id },
                 data: { currentStock: newRMStock },
               });
-            }
-          }
-        }
-
-        // Restore stock for any raw materials that were removed from the product
-        if (Array.isArray(prevQuantities)) {
-          for (const prevItem of prevQuantities) {
-            const stillPresent = rmQuantities.some(
-              (r: any) =>
-                (prevItem.rawMaterialId && r.rawMaterialId === prevItem.rawMaterialId) ||
-                (prevItem.sku && r.sku === prevItem.sku) ||
-                (prevItem.rawMaterialName && r.rawMaterialName && r.rawMaterialName.toLowerCase() === prevItem.rawMaterialName.toLowerCase())
-            );
-            if (!stillPresent) {
-              const restoreAmount = Number(prevItem.quantityUsed || 0);
-              if (restoreAmount > 0) {
-                const targetRM = await prisma.rawMaterial.findFirst({
-                  where: {
-                    OR: [
-                      ...(prevItem.rawMaterialId ? [{ id: prevItem.rawMaterialId }] : []),
-                      ...(prevItem.sku ? [{ sku: prevItem.sku }] : []),
-                      ...(prevItem.rawMaterialName ? [{ name: prevItem.rawMaterialName }] : []),
-                    ],
-                  },
-                });
-                if (targetRM) {
-                  await prisma.rawMaterial.update({
-                    where: { id: targetRM.id },
-                    data: { currentStock: targetRM.currentStock + restoreAmount },
-                  });
-                }
-              }
             }
           }
         }

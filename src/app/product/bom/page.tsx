@@ -178,6 +178,55 @@ export default function BOMPage() {
     setBomItems(updated);
   };
 
+  const handleProductSelectChange = (productId: string) => {
+    setFormProductId(productId);
+    if (!productId || isEditModalOpen) return;
+
+    const prod = products.find((p) => p.id === productId);
+    if (!prod) return;
+
+    const savedRMs = Array.isArray(prod.rawMaterialQuantities) ? prod.rawMaterialQuantities : [];
+    if (savedRMs.length > 0) {
+      const prefilledRows = savedRMs.map((rmq) => {
+        const liveRM = rawMaterials.find(
+          (rm) =>
+            (rmq.rawMaterialId && rm.id === rmq.rawMaterialId) ||
+            (rmq.sku && rm.sku === rmq.sku) ||
+            (rmq.rawMaterialName &&
+              rm.name.toLowerCase() === rmq.rawMaterialName.toLowerCase())
+        );
+        return {
+          rawMaterialId: liveRM ? liveRM.id : rmq.rawMaterialId || '',
+          rawMaterialName: liveRM ? liveRM.name : rmq.rawMaterialName || '',
+          sku: liveRM ? liveRM.sku : rmq.sku || '',
+          unit: liveRM ? liveRM.unit : rmq.unit || 'PCS',
+          quantity:
+            rmq.quantityUsed !== undefined && rmq.quantityUsed !== null && Number(rmq.quantityUsed) > 0
+              ? String(rmq.quantityUsed)
+              : '',
+          wastagePercent:
+            rmq.wastagePercent !== undefined && rmq.wastagePercent !== null && Number(rmq.wastagePercent) > 0
+              ? String(rmq.wastagePercent)
+              : '',
+          notes: rmq.notes || '',
+        };
+      });
+      setBomItems(prefilledRows);
+    } else {
+      setBomItems([
+        {
+          rawMaterialId: '',
+          rawMaterialName: '',
+          sku: '',
+          unit: 'PCS',
+          quantity: '',
+          wastagePercent: '',
+          notes: '',
+        },
+      ]);
+    }
+  };
+
   const handleSaveBOM = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -225,12 +274,28 @@ export default function BOMPage() {
         showToast(`BOM "${selectedBOM.bomNumber}" updated. Product and raw material stock synced.`);
         setIsEditModalOpen(false);
       } else {
-        const res = addBOM(payload);
-        if (!res.success) {
-          setFormError(res.message || 'Failed to add BOM');
+        const bomNumber = `BOM-${prod?.sku || prod?.productCode || 'PROD'}-v${payload.version}`;
+        const res = await fetch('/api/boms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...payload,
+            bomNumber,
+            createdDate: new Date().toISOString().split('T')[0],
+            createdBy: 'Product Manager',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.success) {
+          setFormError(data?.message || 'Failed to create BOM in database.');
           return;
         }
-        showToast(`New BOM created successfully.`);
+        await refreshBOMsFromDB();
+        await refreshProductsFromDB();
+        await refreshRawMaterialsFromDB();
+        showToast(
+          `BOM created! Added ${payload.version} to "${payload.productName}" stock and deducted raw materials.`
+        );
         setIsCreateModalOpen(false);
       }
     } catch (err: any) {
@@ -465,12 +530,20 @@ export default function BOMPage() {
                     <SearchableSelect
                       disabled={isEditModalOpen}
                       value={formProductId}
-                      onChange={(id) => setFormProductId(id)}
+                      onChange={(id) => handleProductSelectChange(id)}
                       placeholder="Search product by name or SKU..."
                       options={products.map((p) => ({
                         id: p.id,
                         label: p.name,
-                        sublabel: p.sku || undefined,
+                        sublabel: [
+                          p.sku || '',
+                          `Stock: ${p.currentStock ?? 0}`,
+                          Array.isArray(p.rawMaterialQuantities) && p.rawMaterialQuantities.length > 0
+                            ? `${p.rawMaterialQuantities.length} RM`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || undefined,
                       }))}
                     />
                   </div>
