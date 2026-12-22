@@ -635,13 +635,48 @@ export default function SalesOrdersPage() {
   };
 
   const findLinkedQuotation = (so: SalesOrder): Quotation | undefined => {
-    return quotations.find(
+    const linkedInv = findLinkedInvoice(so);
+    const directMatch = quotations.find(
       (q) =>
         (so.quotationId && q.id === so.quotationId) ||
         q.salesOrderId === so.id ||
         (q.orderNumber && q.orderNumber === so.orderNumber) ||
-        (so.quotationNumber && q.quotationNumber === so.quotationNumber)
+        (so.quotationNumber && q.quotationNumber === so.quotationNumber) ||
+        (linkedInv?.quotationId && q.id === linkedInv.quotationId) ||
+        (linkedInv?.quotationNumber && q.quotationNumber === linkedInv.quotationNumber) ||
+        (so.invoiceId && q.invoiceId === so.invoiceId) ||
+        (so.invoiceNumber && q.invoiceNumber === so.invoiceNumber) ||
+        (linkedInv?.id && q.invoiceId === linkedInv.id) ||
+        (linkedInv?.invoiceNumber && q.invoiceNumber === linkedInv.invoiceNumber)
     );
+    if (directMatch) return directMatch;
+
+    // Fallback for older orders/invoices whose DB foreign key columns were missing before linking fix
+    return quotations.find((q) => {
+      const sameCustomer =
+        (so.customerId && q.customerId === so.customerId) ||
+        (so.customerName &&
+          q.customerName &&
+          so.customerName.trim().toLowerCase() === q.customerName.trim().toLowerCase());
+      if (!sameCustomer) return false;
+      const sameTotal =
+        Math.abs(Number(q.totalAmount || 0) - Number(so.grandTotal || so.totalAmount || 0)) < 1;
+      if (!sameTotal) return false;
+      const soItems = Array.isArray(so.items) ? so.items : [];
+      const qItems = Array.isArray(q.items) ? q.items : [];
+      if (soItems.length === 0 || qItems.length === 0) return false;
+      return soItems.some((si) =>
+        qItems.some(
+          (qi) =>
+            ((si.productId && qi.productId === si.productId) ||
+              (si.sku && qi.sku && si.sku.toLowerCase() === qi.sku.toLowerCase()) ||
+              (si.productName &&
+                qi.productName &&
+                si.productName.toLowerCase() === qi.productName.toLowerCase())) &&
+            Number(qi.quantity || 0) === Number(si.quantity || 0)
+        )
+      );
+    });
   };
 
   const findLinkedInvoice = (so: SalesOrder): SalesInvoice | undefined => {

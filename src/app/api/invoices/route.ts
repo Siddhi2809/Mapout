@@ -137,8 +137,13 @@ export async function POST(request: Request) {
         createdBy: body.createdBy,
       },
     });
-    // Persist billing/shipping address fields via safe SQL (works even before Prisma Client regeneration)
-    const addrFields: [string, any][] = [
+    // Persist extended columns (quotation link, customer number, status, billing/shipping) via safe SQL
+    const extendedFields: [string, any][] = [
+      ['quotationId', body.quotationId],
+      ['quotationNumber', body.quotationNumber],
+      ['customerNumber', body.customerNumber],
+      ['invoiceStatus', body.invoiceStatus],
+      ['productionStatus', body.productionStatus],
       ['billingAddress', body.billingAddress],
       ['billingCity', body.billingCity],
       ['billingState', body.billingState],
@@ -148,7 +153,7 @@ export async function POST(request: Request) {
       ['shippingState', body.shippingState],
       ['shippingPincode', body.shippingPincode],
     ];
-    for (const [col, val] of addrFields) {
+    for (const [col, val] of extendedFields) {
       if (val !== undefined && val !== null) {
         await prisma
           .$executeRawUnsafe(`UPDATE "SalesInvoice" SET "${col}" = $1 WHERE id = $2`, String(val), newInvoice.id)
@@ -160,6 +165,11 @@ export async function POST(request: Request) {
         success: true,
         data: {
           ...newInvoice,
+          quotationId: body.quotationId || null,
+          quotationNumber: body.quotationNumber || null,
+          customerNumber: body.customerNumber || null,
+          invoiceStatus: body.invoiceStatus || null,
+          productionStatus: body.productionStatus || null,
           billingAddress: body.billingAddress || null,
           billingCity: body.billingCity || null,
           billingState: body.billingState || null,

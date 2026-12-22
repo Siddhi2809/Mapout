@@ -74,6 +74,12 @@ async function ensureQuotationTables() {
       ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "contactPerson" TEXT;
     `);
     await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "invoiceId" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "invoiceNumber" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
       ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "shippingAddress" TEXT;
     `);
     await prisma.$executeRawUnsafe(`
@@ -465,6 +471,8 @@ export async function PUT(request: Request) {
       status,
       salesOrderId,
       orderNumber,
+      invoiceId,
+      invoiceNumber,
       notes,
       termsAndConditions,
       warrantyPeriod,
@@ -502,6 +510,8 @@ export async function PUT(request: Request) {
            "shippingCity" = COALESCE($14, "shippingCity"),
            "shippingState" = COALESCE($15, "shippingState"),
            "shippingPincode" = COALESCE($16, "shippingPincode"),
+           "invoiceId" = COALESCE($18, "invoiceId"),
+           "invoiceNumber" = COALESCE($19, "invoiceNumber"),
            "updatedAt" = $17::timestamp
        WHERE "id" = $1`,
       id,
@@ -520,7 +530,9 @@ export async function PUT(request: Request) {
       shippingCity !== undefined ? shippingCity : null,
       shippingState !== undefined ? shippingState : null,
       shippingPincode !== undefined ? shippingPincode : null,
-      now
+      now,
+      invoiceId || null,
+      invoiceNumber || null
     );
 
     return NextResponse.json({ success: true, message: 'Quotation updated successfully' });
