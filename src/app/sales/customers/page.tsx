@@ -918,13 +918,13 @@ export default function CustomersPage() {
                           onChange={(e) => setFormType(e.target.value)}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
                         >
-                          <option value="Dealer">Dealer</option>
+                          <option value="Dealer">Wholesaler</option>
                           <option value="Distributor">Distributor</option>
-                          <option value="Retailer">Retailer</option>
-                          <option value="Garage">Garage</option>
-                          <option value="End Customer">End Customer</option>
-                          <option value="Fleet Owner">Fleet Owner</option>
-                          <option value="OEM Manufacturer">OEM Manufacturer</option>
+                          <option value="Retailer">Four Wheeler</option>
+                          <option value="Garage">Two Wheeler</option>
+                          <option value="End Customer">Wireharnessing</option>
+                          <option value="Fleet Owner">B2C</option>
+                   
                         </select>
                       </div>
 

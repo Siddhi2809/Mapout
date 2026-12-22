@@ -2095,36 +2095,6 @@ function QuotationsPageContent() {
                       * In Sunyash quotation format, shipping charges are included in Sub Total and subject to 18% GST.
                     </p>
                   </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Adjustment / Round Off (₹):
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      value={formAdjustment}
-                      onChange={(e) => setFormAdjustment(parseFloat(e.target.value || '0'))}
-                      placeholder="e.g. 0.00"
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-blue-600"
-                    />
-                    <p className="text-[10px] text-slate-500 mt-1">
-                      * Appears as Adjustment line in Quotation Grand Total calculation.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Authorized Signatory Name:
-                    </label>
-                    <input
-                      type="text"
-                      value={formSignatory}
-                      onChange={(e) => setFormSignatory(e.target.value)}
-                      placeholder="Ms. Mayuri Shinde"
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-blue-600"
-                    />
-                  </div>
                 </div>
 
                 {/* 3. Add Line Item Section */}

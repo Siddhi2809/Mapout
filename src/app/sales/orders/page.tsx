@@ -155,6 +155,11 @@ export default function SalesOrdersPage() {
 
   const filteredOrders = useMemo(() => {
     return salesOrders.filter((so) => {
+      // Exclude Amazon orders (managed separately under Amazon Sale Orders)
+      if ((so.salesChannel || '').toLowerCase().trim() === 'amazon') {
+        return false;
+      }
+
       // Individual Salesperson Scoping
       if (scopedSalesperson) {
         const sp = (so.salesperson || so.createdBy || '').toLowerCase().trim();
@@ -685,9 +690,7 @@ export default function SalesOrdersPage() {
       quoteStatus === 'Sent to Production' ||
       quoteStatus === 'In Production' ||
       quoteStatus === 'Production Completed' ||
-      quoteStatus === 'Packing' ||
       quoteStatus === 'Packed' ||
-      quoteStatus === 'Ready for Dispatch' ||
       quoteStatus === 'Dispatched' ||
       so.productionStatus ||
       so.sentToProductDate ||

@@ -59,9 +59,7 @@ export default function ProductSalesOrdersPage() {
     | 'Sent to Production'
     | 'In Production'
     | 'Production Completed'
-    | 'Packing'
     | 'Packed'
-    | 'Ready for Dispatch'
   >('ALL');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -317,7 +315,9 @@ export default function ProductSalesOrdersPage() {
       }
     });
 
-    return list;
+    return list.filter(
+      (so) => (so.salesChannel || '').toLowerCase().trim() !== 'amazon'
+    );
   }, [salesOrders, quotations, invoices, customers]);
 
   const filteredOrders = productOrders.filter((so) => {
@@ -373,12 +373,8 @@ export default function ProductSalesOrdersPage() {
       matchTab = currentProd === 'in production' || currentProd === 'processing';
     } else if (filterTab === 'Production Completed') {
       matchTab = currentProd === 'production completed';
-    } else if (filterTab === 'Packing') {
-      matchTab = currentProd === 'packing';
     } else if (filterTab === 'Packed') {
       matchTab = currentProd === 'packed' || (so.packingStatus || '').toLowerCase() === 'packed';
-    } else if (filterTab === 'Ready for Dispatch') {
-      matchTab = currentProd.includes('ready');
     }
 
     return matchTab;
@@ -870,7 +866,7 @@ export default function ProductSalesOrdersPage() {
               <ShoppingCart className="w-6 h-6 text-blue-600" /> Production / Sales Orders Processing
             </h1>
             <p className="text-xs text-slate-600 mt-1 font-medium">
-              View all client-approved orders received from Sales, track 6-stage production & packing workflow, upload product photos, and sync live with Sales.
+              View all client-approved orders received from Sales, track 4-stage production & packing workflow, upload product photos, and sync live with Sales.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -892,9 +888,7 @@ export default function ProductSalesOrdersPage() {
                   'Sent to Production',
                   'In Production',
                   'Production Completed',
-                  'Packing',
                   'Packed',
-                  'Ready for Dispatch',
                 ] as const
               ).map((tab) => {
                 let tabCount = 0;
@@ -909,12 +903,8 @@ export default function ProductSalesOrdersPage() {
                       return currentProd === 'in production' || currentProd === 'processing';
                     } else if (tab === 'Production Completed') {
                       return currentProd === 'production completed';
-                    } else if (tab === 'Packing') {
-                      return currentProd === 'packing';
                     } else if (tab === 'Packed') {
                       return currentProd === 'packed' || (so.packingStatus || '').toLowerCase() === 'packed';
-                    } else if (tab === 'Ready for Dispatch') {
-                      return currentProd.includes('ready');
                     }
                     return false;
                   }).length;
@@ -1402,7 +1392,7 @@ export default function ProductSalesOrdersPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {(
                       [
                         'Sent to Production',
