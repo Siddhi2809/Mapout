@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
 import path from 'path';
 import { uploadFileToImageKit } from '@/lib/imagekit';
 
@@ -29,7 +28,7 @@ export async function POST(req: NextRequest) {
     const safeBaseName = path.basename(file.name, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileName = `prod_${Date.now()}_${safeBaseName}${ext}`;
 
-    // 1. First attempt: Upload directly to ImageKit CDN
+    // Upload directly to ImageKit CDN (no local disk fallback)
     const imagekitResult = await uploadFileToImageKit({
       fileBuffer: buffer,
       fileName,
@@ -37,31 +36,21 @@ export async function POST(req: NextRequest) {
       tags: ['product-master', 'catalogue'],
     });
 
-    if (imagekitResult.success && imagekitResult.url) {
-      return NextResponse.json({
-        success: true,
-        imageUrl: imagekitResult.url,
-        provider: 'imagekit',
-        message: 'Product image uploaded to ImageKit CDN successfully.',
-      });
+    if (!imagekitResult.success || !imagekitResult.url) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: imagekitResult.message || 'ImageKit upload failed.',
+        },
+        { status: 500 }
+      );
     }
-
-    // 2. Fallback: Save directly to public/uploads/products/ if ImageKit fails or is offline
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
-    const filePath = path.join(uploadDir, fileName);
-    fs.writeFileSync(filePath, buffer);
-
-    const relativeUrl = `/uploads/products/${fileName}`;
 
     return NextResponse.json({
       success: true,
-      imageUrl: relativeUrl,
-      provider: 'local',
-      message: 'Product image stored locally on server.',
+      imageUrl: imagekitResult.url,
+      provider: 'imagekit',
+      message: 'Product image uploaded to ImageKit CDN successfully.',
     });
   } catch (error: any) {
     console.error('Error in /api/products/upload-image:', error);
