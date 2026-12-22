@@ -939,11 +939,15 @@ export default function CentralizedStockPage({
                               <div className="flex flex-col items-end gap-1">
                                 <div className="flex items-center gap-1.5">
                                   <input
-                                    type="number"
-                                    step="any"
-                                    min="0"
+                                    type="text"
+                                    inputMode="decimal"
                                     value={inlineVal}
-                                    onChange={(e) => handleInlineChange(rowKey, e.target.value)}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                                        handleInlineChange(rowKey, val);
+                                      }
+                                    }}
                                     onKeyDown={(e) => {
                                       if (e.key === 'Enter') handleDirectSave(item);
                                       if (e.key === 'Escape') handleCancelInline(rowKey);
@@ -1738,12 +1742,16 @@ export default function CentralizedStockPage({
                     <span className="text-[11px] text-slate-400">Unit: {editingItem.unit}</span>
                   </div>
                   <input
-                    type="number"
-                    step="any"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="Enter final current stock..."
                     value={newQuantityInput}
-                    onChange={(e) => setNewQuantityInput(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                        setNewQuantityInput(val);
+                      }
+                    }}
                     className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
                     autoFocus
                   />
