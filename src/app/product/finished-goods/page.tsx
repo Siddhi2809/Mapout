@@ -67,7 +67,10 @@ export default function FinishedGoodsPage() {
     );
 
     const matchesProduct = (i: any) =>
-      i.productId === p.id || i.sku === p.sku || i.productName === p.name || i.finishedGoodName === p.name;
+      (i.productId && i.productId === p.id) ||
+      (i.sku && p.sku && String(i.sku).trim().toLowerCase() === String(p.sku).trim().toLowerCase()) ||
+      (i.productName && p.name && String(i.productName).trim().toLowerCase() === String(p.name).trim().toLowerCase()) ||
+      (i.finishedGoodName && p.name && String(i.finishedGoodName).trim().toLowerCase() === String(p.name).trim().toLowerCase());
 
     const onlineOrdersCount = activeOrders
       .filter((so: any) => (so.salesChannel || '').toLowerCase() === 'amazon')
@@ -85,7 +88,7 @@ export default function FinishedGoodsPage() {
     const onlineSales = dbOnlineSales > 0 ? dbOnlineSales : onlineOrdersCount;
     const offlineSales = dbOfflineSales > 0 ? dbOfflineSales : offlineOrdersCount;
 
-    const soldCount = dbSalesCount > 0 ? dbSalesCount : soldOrdersCount;
+    const soldCount = Math.max(dbSalesCount, soldOrdersCount);
 
     // 3. Returned Stock from Product & Sales Returns + Imported Sheet Return Count
     const dbReturnCount = (p as any).returnCount || 0;
@@ -127,11 +130,8 @@ export default function FinishedGoodsPage() {
       )
       .reduce((acc: number, a: any) => acc + (a.difference || 0), 0);
 
-    // 6. Net Available Stock: use synced DB currentStock as single source of truth
-    const currentStock =
-      p.currentStock !== undefined && p.currentStock !== null
-        ? p.currentStock
-        : Math.max(0, openingStock + returnedCount - soldCount);
+    // 6. Net Available Stock: Opening Stock + Returns - Total Sales (e.g. 100 - 50 = 50)
+    const currentStock = Math.max(0, openingStock + returnedCount - soldCount);
 
     const isLow = currentStock <= p.minStock;
 

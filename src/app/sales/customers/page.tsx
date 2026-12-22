@@ -116,10 +116,14 @@ export default function CustomersPage() {
   const [formPanNumber, setFormPanNumber] = useState('');
   const [formGstType, setFormGstType] = useState('Regular');
   const [formAddress, setFormAddress] = useState('');
-  const [formShippingAddress, setFormShippingAddress] = useState('');
   const [formCity, setFormCity] = useState('');
   const [formState, setFormState] = useState('');
   const [formPincode, setFormPincode] = useState('');
+  const [sameAsBilling, setSameAsBilling] = useState(true);
+  const [formShippingAddress, setFormShippingAddress] = useState('');
+  const [formShippingCity, setFormShippingCity] = useState('');
+  const [formShippingState, setFormShippingState] = useState('');
+  const [formShippingPincode, setFormShippingPincode] = useState('');
   const [formCountry, setFormCountry] = useState('India');
   const [formCustomerSource, setFormCustomerSource] = useState('Website');
   const [formPaymentTerms, setFormPaymentTerms] = useState('Net 30 Days');
@@ -200,10 +204,14 @@ export default function CustomersPage() {
     setFormPanNumber('');
     setFormGstType('Regular');
     setFormAddress('');
-    setFormShippingAddress('');
     setFormCity('');
     setFormState('');
     setFormPincode('');
+    setSameAsBilling(true);
+    setFormShippingAddress('');
+    setFormShippingCity('');
+    setFormShippingState('');
+    setFormShippingPincode('');
     setFormCountry('India');
     setFormCustomerSource('Website');
     setFormPaymentTerms('Net 30 Days');
@@ -229,11 +237,26 @@ export default function CustomersPage() {
     setFormGstNumber(c.gstNumber || '');
     setFormPanNumber(c.panNumber || '');
     setFormGstType(c.gstType || 'Regular');
-    setFormAddress(c.address);
-    setFormShippingAddress(c.shippingAddress || c.address);
-    setFormCity(c.city);
-    setFormState(c.state);
-    setFormPincode(c.pincode);
+    const bAddr = c.billingAddress || c.address || '';
+    const bCity = c.billingCity || c.city || '';
+    const bState = c.billingState || c.state || '';
+    const bPin = c.billingPincode || c.pincode || '';
+    const sAddr = c.shippingAddress || bAddr;
+    const sCity = c.shippingCity || bCity;
+    const sState = c.shippingState || bState;
+    const sPin = c.shippingPincode || bPin;
+    const hasDiffShipping =
+      Boolean(sAddr || sCity || sState || sPin) &&
+      (sAddr !== bAddr || sCity !== bCity || sState !== bState || sPin !== bPin);
+    setFormAddress(bAddr);
+    setFormCity(bCity);
+    setFormState(bState);
+    setFormPincode(bPin);
+    setSameAsBilling(!hasDiffShipping);
+    setFormShippingAddress(sAddr);
+    setFormShippingCity(sCity);
+    setFormShippingState(sState);
+    setFormShippingPincode(sPin);
     setFormCountry(c.country || 'India');
     setFormCustomerSource(c.customerSource || 'Website');
     setFormPaymentTerms(c.paymentTerms || 'Net 30 Days');
@@ -284,10 +307,17 @@ export default function CustomersPage() {
         panNumber: formPanNumber.trim().toUpperCase(),
         gstType: formGstType,
         address: formAddress.trim(),
-        shippingAddress: formShippingAddress.trim() || formAddress.trim(),
         city: formCity.trim(),
         state: formState.trim(),
         pincode: formPincode.trim(),
+        billingAddress: formAddress.trim(),
+        billingCity: formCity.trim(),
+        billingState: formState.trim(),
+        billingPincode: formPincode.trim(),
+        shippingAddress: (sameAsBilling ? formAddress : formShippingAddress).trim(),
+        shippingCity: (sameAsBilling ? formCity : formShippingCity).trim(),
+        shippingState: (sameAsBilling ? formState : formShippingState).trim(),
+        shippingPincode: (sameAsBilling ? formPincode : formShippingPincode).trim(),
         country: formCountry.trim(),
         customerSource: formCustomerSource,
         paymentTerms: formPaymentTerms,
@@ -320,10 +350,17 @@ export default function CustomersPage() {
         panNumber: formPanNumber.trim().toUpperCase(),
         gstType: formGstType,
         address: formAddress.trim(),
-        shippingAddress: formShippingAddress.trim() || formAddress.trim(),
         city: formCity.trim(),
         state: formState.trim(),
         pincode: formPincode.trim(),
+        billingAddress: formAddress.trim(),
+        billingCity: formCity.trim(),
+        billingState: formState.trim(),
+        billingPincode: formPincode.trim(),
+        shippingAddress: (sameAsBilling ? formAddress : formShippingAddress).trim(),
+        shippingCity: (sameAsBilling ? formCity : formShippingCity).trim(),
+        shippingState: (sameAsBilling ? formState : formShippingState).trim(),
+        shippingPincode: (sameAsBilling ? formPincode : formShippingPincode).trim(),
         country: formCountry.trim(),
         customerSource: formCustomerSource,
         paymentTerms: formPaymentTerms,
@@ -1015,83 +1052,135 @@ export default function CustomersPage() {
                   </div>
 
                   {/* Address Information (Billing & Shipping) */}
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4" /> 4. Billing & Shipping Address
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-3 bg-slate-50/70 p-4 rounded-xl border border-slate-200">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4" /> 4. Billing &amp; Shipping Address
+                      </h4>
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={sameAsBilling}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setSameAsBilling(checked);
+                            if (checked) {
+                              setFormShippingAddress(formAddress);
+                              setFormShippingCity(formCity);
+                              setFormShippingState(formState);
+                              setFormShippingPincode(formPincode);
+                            }
+                          }}
+                          className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span>Shipping address same as Billing</span>
+                      </label>
+                    </div>
+
+                    {/* Billing Address Fields */}
+                    <div className="space-y-2.5">
                       <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Billing Address *</label>
+                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Billing Address</label>
                         <textarea
                           rows={2}
                           value={formAddress}
                           onChange={(e) => setFormAddress(e.target.value)}
                           placeholder="Building / Plot No, Street, Industrial Estate"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                          className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500 transition"
                         />
                       </div>
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="block text-slate-700 text-[11px] font-semibold">Shipping Address (If Different)</label>
-                          <button
-                            type="button"
-                            onClick={() => setFormShippingAddress(formAddress)}
-                            className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-                          >
-                            Same as Billing Address
-                          </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Billing City</label>
+                          <input
+                            type="text"
+                            value={formCity}
+                            onChange={(e) => setFormCity(e.target.value)}
+                            placeholder="e.g. Pune"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 transition"
+                          />
                         </div>
-                        <textarea
-                          rows={2}
-                          value={formShippingAddress}
-                          onChange={(e) => setFormShippingAddress(e.target.value)}
-                          placeholder="Warehouse / Factory Delivery Address"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        />
+                        <div>
+                          <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Billing State</label>
+                          <input
+                            type="text"
+                            value={formState}
+                            onChange={(e) => setFormState(e.target.value)}
+                            placeholder="e.g. Maharashtra"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 transition"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Billing Pincode</label>
+                          <input
+                            type="text"
+                            value={formPincode}
+                            onChange={(e) => setFormPincode(e.target.value)}
+                            placeholder="e.g. 411018"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500 transition"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Country</label>
+                          <input
+                            type="text"
+                            value={formCountry}
+                            onChange={(e) => setFormCountry(e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 transition"
+                          />
+                        </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                      {/* <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">City</label>
-                        <input
-                          type="text"
-                          value={formCity}
-                          onChange={(e) => setFormCity(e.target.value)}
-                          placeholder="e.g. Pune"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        />
+                    {/* Shipping Address Fields (only shown when different from Billing) */}
+                    {!sameAsBilling && (
+                      <div className="space-y-2.5 pt-3 border-t border-dashed border-blue-200">
+                        <div>
+                          <label className="block text-blue-700 text-[11px] mb-1 font-bold">
+                            Shipping Address (Different from Billing)
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={formShippingAddress}
+                            onChange={(e) => setFormShippingAddress(e.target.value)}
+                            placeholder="Warehouse / Factory Delivery Address"
+                            className="w-full bg-blue-50/40 border border-blue-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-blue-700 text-[11px] mb-1 font-bold">Shipping City</label>
+                            <input
+                              type="text"
+                              value={formShippingCity}
+                              onChange={(e) => setFormShippingCity(e.target.value)}
+                              placeholder="e.g. Jaipur"
+                              className="w-full bg-blue-50/40 border border-blue-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-blue-700 text-[11px] mb-1 font-bold">Shipping State</label>
+                            <input
+                              type="text"
+                              value={formShippingState}
+                              onChange={(e) => setFormShippingState(e.target.value)}
+                              placeholder="e.g. Rajasthan"
+                              className="w-full bg-blue-50/40 border border-blue-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-blue-700 text-[11px] mb-1 font-bold">Shipping Pincode</label>
+                            <input
+                              type="text"
+                              value={formShippingPincode}
+                              onChange={(e) => setFormShippingPincode(e.target.value)}
+                              placeholder="e.g. 302001"
+                              className="w-full bg-blue-50/40 border border-blue-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">State</label>
-                        <input
-                          type="text"
-                          value={formState}
-                          onChange={(e) => setFormState(e.target.value)}
-                          placeholder="e.g. Maharashtra"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        />
-                      </div> */}
-                      <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Pincode</label>
-                        <input
-                          type="text"
-                          value={formPincode}
-                          onChange={(e) => setFormPincode(e.target.value)}
-                          placeholder="411018"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Country</label>
-                        <input
-                          type="text"
-                          value={formCountry}
-                          onChange={(e) => setFormCountry(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition"
-                        />
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Customer Source, CRM Follow-ups & Notes */}
@@ -1244,12 +1333,34 @@ export default function CustomersPage() {
                   <div className="font-bold text-slate-900 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-600" /> Billing & Shipping Address</div>
                   <div className="text-slate-600">
                     <span className="font-semibold block text-slate-700">Billing Address:</span>
-                    <span className="text-slate-900">{selectedCustomer.address}, {selectedCustomer.city}, {selectedCustomer.state} {selectedCustomer.pincode ? `- ${selectedCustomer.pincode}` : ''}</span>
+                    <span className="text-slate-900">
+                      {[
+                        selectedCustomer.billingAddress || selectedCustomer.address,
+                        selectedCustomer.billingCity || selectedCustomer.city,
+                        selectedCustomer.billingState || selectedCustomer.state,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                      {(selectedCustomer.billingPincode || selectedCustomer.pincode)
+                        ? ` - ${selectedCustomer.billingPincode || selectedCustomer.pincode}`
+                        : ''}
+                    </span>
                   </div>
-                  {selectedCustomer.shippingAddress && (
+                  {(selectedCustomer.shippingAddress || selectedCustomer.shippingCity || selectedCustomer.shippingState) && (
                     <div className="text-slate-600 pt-1 border-t border-slate-200">
                       <span className="font-semibold block text-slate-700">Shipping Address:</span>
-                      <span className="text-slate-900">{selectedCustomer.shippingAddress}</span>
+                      <span className="text-slate-900">
+                        {[
+                          selectedCustomer.shippingAddress || selectedCustomer.billingAddress || selectedCustomer.address,
+                          selectedCustomer.shippingCity || selectedCustomer.billingCity || selectedCustomer.city,
+                          selectedCustomer.shippingState || selectedCustomer.billingState || selectedCustomer.state,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                        {(selectedCustomer.shippingPincode || selectedCustomer.billingPincode || selectedCustomer.pincode)
+                          ? ` - ${selectedCustomer.shippingPincode || selectedCustomer.billingPincode || selectedCustomer.pincode}`
+                          : ''}
+                      </span>
                     </div>
                   )}
                 </div>

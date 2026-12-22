@@ -735,12 +735,21 @@ export default function ProductsPage() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {filteredProducts.map((p) => {
+                  const pSku = p.sku ? p.sku.trim().toLowerCase() : '';
+                  const pName = p.name ? p.name.trim().toLowerCase() : '';
                   const soldOrdersCount = (salesOrders || [])
                     .filter((so: any) => (so.orderStatus || '').toUpperCase() !== 'CANCELLED' && (so.orderStatus || '').toUpperCase() !== 'DRAFT')
                     .flatMap((so: any) => so.items || [])
-                    .filter((i: any) => i.productId === p.id || i.sku === p.sku || i.productName === p.name)
-                    .reduce((acc: number, i: any) => acc + (i.quantity || 0), 0);
-                  const availableStock = p.currentStock ?? p.openingStock ?? 0;
+                    .filter((i: any) =>
+                      (i.productId && i.productId === p.id) ||
+                      (pSku && i.sku && String(i.sku).trim().toLowerCase() === pSku) ||
+                      (pName && i.productName && String(i.productName).trim().toLowerCase() === pName)
+                    )
+                    .reduce((acc: number, i: any) => acc + (Number(i.quantity) || 0), 0);
+                  const openingStock = Number(p.openingStock ?? p.currentStock ?? 0);
+                  const returnsQty = Number(p.returnCount ?? 0);
+                  const totalSales = Math.max(Number(p.salesCount ?? 0), soldOrdersCount);
+                  const availableStock = Math.max(0, openingStock + returnsQty - totalSales);
                   const isLow = availableStock <= p.minStock;
                   const activeBOM = boms.find((b) => b.productId === p.id && b.status === 'Active') || boms.find((b) => b.productId === p.id);
                   const rmQuantities = p.rawMaterialQuantities && p.rawMaterialQuantities.length > 0
@@ -777,16 +786,13 @@ export default function ProductsPage() {
                         <div className="text-[10px] text-blue-600 font-bold">{p.brand || 'MapOut24'}</div>
                       </td>
                       <td className="p-3.5 text-right font-medium font-mono text-slate-700">
-                        {p.openingStock || 0}
+                        {openingStock}
                       </td>
                       <td className="p-3.5 text-right font-bold font-mono text-emerald-700">
-                        {p.returnCount && p.returnCount > 0 ? `+${p.returnCount}` : '-'}
+                        {returnsQty > 0 ? `+${returnsQty}` : '-'}
                       </td>
                       <td className="p-3.5 text-right font-bold font-mono text-blue-700">
-                        {(() => {
-                          const totalSales = (p.salesCount && p.salesCount > 0) ? p.salesCount : soldOrdersCount;
-                          return totalSales > 0 ? `-${totalSales}` : '0';
-                        })()}
+                        {totalSales > 0 ? `-${totalSales}` : '0'}
                       </td>
                       <td className="p-3.5 text-right font-black font-mono text-emerald-700 text-sm">
                         <span className={isLow ? 'text-amber-700 font-extrabold' : 'text-emerald-700'}>
@@ -1504,8 +1510,15 @@ export default function ProductsPage() {
                           <div className="font-bold text-slate-700 text-base mt-0.5">{selectedProduct.openingStock}</div>
                         </div>
                         <div>
-                          <span className="text-slate-500 font-medium">Current Stock:</span>
-                          <div className="font-bold text-slate-900 text-base mt-0.5">{selectedProduct.currentStock}</div>
+                          <span className="text-slate-500 font-medium">Available Stock:</span>
+                          <div className="font-bold text-emerald-700 text-base mt-0.5">
+                            {Math.max(
+                              0,
+                              Number(selectedProduct.openingStock ?? 0) +
+                                Number(selectedProduct.returnCount ?? 0) -
+                                Number(selectedProduct.salesCount ?? 0)
+                            )}
+                          </div>
                         </div>
                         <div>
                           <span className="text-slate-500 font-medium">Minimum Stock Level:</span>

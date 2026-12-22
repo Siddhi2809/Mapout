@@ -1162,12 +1162,21 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers((prev) => [newCustomer, ...prev]);
     recordEntityCodeCreated('CUSTOMER', code);
 
-    // Persist to Prisma DB API in background
+    // Persist to Prisma DB API in background and sync real DB id
     fetch('/api/customers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newCustomer),
-    }).catch((err) => console.warn('Failed to sync customer to DB:', err));
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (resData?.success && resData?.data?.id) {
+          setCustomers((prev) =>
+            prev.map((c) => (c.id === newId ? { ...c, ...resData.data } : c))
+          );
+        }
+      })
+      .catch((err) => console.warn('Failed to sync customer to DB:', err));
 
     return { success: true };
   };
@@ -1214,9 +1223,28 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateCustomerFull = (id: string, updated: Partial<Customer>) => {
+    const existing = customers.find((item) => item.id === id);
     setCustomers((prev) =>
       prev.map((item) => (item.id === id ? { ...item, ...updated } : item))
     );
+    fetch('/api/customers', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        customerCode: existing?.customerCode || existing?.customerNumber,
+        ...updated,
+      }),
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (resData?.success && resData?.data?.id) {
+          setCustomers((prev) =>
+            prev.map((item) => (item.id === id ? { ...item, ...resData.data } : item))
+          );
+        }
+      })
+      .catch((err) => console.warn('Failed to sync updated customer to DB:', err));
     return { success: true };
   };
 
@@ -6371,18 +6399,43 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true };
   };
 
-  // Use live database currentStock directly (no localStorage or in-memory recalculation)
+  // Single source of truth: Available Stock = Opening Stock + Returns - Sales (e.g. 100 - 50 = 50)
   const enrichedProducts = useMemo(() => {
+    const activeOrders = (salesOrders || []).filter((so: any) => {
+      const status = String(so.orderStatus || '').toUpperCase();
+      return status !== 'CANCELLED' && status !== 'DRAFT';
+    });
+
     return products.map((p) => {
-      const dbStock = p.currentStock ?? p.openingStock ?? 0;
+      const openingStock = Number(p.openingStock ?? p.currentStock ?? 0);
+      const returnCount = Number(p.returnCount ?? 0);
+      const dbSalesCount = Number(p.salesCount ?? 0);
+
+      const pSku = p.sku ? p.sku.trim().toLowerCase() : '';
+      const pName = p.name ? p.name.trim().toLowerCase() : '';
+
+      const soldOrdersCount = activeOrders
+        .flatMap((so: any) => so.items || [])
+        .filter((i: any) => {
+          if (i.productId && i.productId === p.id) return true;
+          if (pSku && i.sku && String(i.sku).trim().toLowerCase() === pSku) return true;
+          if (pName && i.productName && String(i.productName).trim().toLowerCase() === pName) return true;
+          return false;
+        })
+        .reduce((acc: number, i: any) => acc + (Number(i.quantity) || 0), 0);
+
+      const totalSales = Math.max(dbSalesCount, soldOrdersCount);
+      const availableStock = Math.max(0, openingStock + returnCount - totalSales);
+
       return {
         ...p,
-        openingStock: p.openingStock ?? dbStock,
-        currentStock: dbStock,
-        _rawStock: dbStock,
+        openingStock,
+        salesCount: totalSales,
+        currentStock: availableStock,
+        _rawStock: p.currentStock ?? openingStock,
       };
     });
-  }, [products]);
+  }, [products, salesOrders]);
 
   // --- CENTRALIZED STOCK UPDATE (SINGLE SOURCE OF TRUTH) ---
   const updateStockQuantity = (params: {
@@ -6513,9 +6566,10 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const enrichedProd = enrichedProducts.find((p) => p.id === prod.id || p.sku === prod.sku);
       const prevQty = enrichedProd ? enrichedProd.currentStock : prod.currentStock;
       const diff = qty - prevQty;
-      // Directly sync both currentStock and openingStock to the updated stock quantity
-      // so /product/stock, /product/products, and /product/finished-goods stay identical
-      const updatedOpeningStock = qty;
+      // Keep Available = Opening + Returns - Sales consistent when manually overriding stock
+      const activeSales = enrichedProd ? Number(enrichedProd.salesCount ?? 0) : Number(prod.salesCount ?? 0);
+      const activeReturns = Number(prod.returnCount ?? 0);
+      const updatedOpeningStock = Math.max(0, qty + activeSales - activeReturns);
 
       // 1. Single source of truth update in state for both products and finishedGoods
       setProducts((prev) =>

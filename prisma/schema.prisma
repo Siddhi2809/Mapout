@@ -115,6 +115,14 @@ model Customer {
   city              String?
   state             String?
   pincode           String?
+  billingAddress    String?
+  billingCity       String?
+  billingState      String?
+  billingPincode    String?
+  shippingAddress   String?
+  shippingCity      String?
+  shippingState     String?
+  shippingPincode   String?
   country           String   @default("India")
   category          String   @default("Distributor")
   paymentTerms      String   @default("Net 30 Days")

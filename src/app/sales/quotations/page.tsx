@@ -1941,19 +1941,31 @@ function QuotationsPageContent() {
                                 key={c.id}
                                 type="button"
                                 onClick={() => {
+                                  const bAddr = c.billingAddress || c.address || '';
+                                  const bCity = c.billingCity || c.city || '';
+                                  const bState = c.billingState || c.state || '';
+                                  const bPin = c.billingPincode || c.pincode || '';
+                                  const sAddr = c.shippingAddress || bAddr;
+                                  const sCity = c.shippingCity || bCity;
+                                  const sState = c.shippingState || bState;
+                                  const sPin = c.shippingPincode || bPin;
+                                  const isSame =
+                                    sAddr === bAddr &&
+                                    sCity === bCity &&
+                                    sState === bState &&
+                                    sPin === bPin;
                                   setFormCustomerId(c.id);
                                   setIsCustomerSelectorOpen(false);
                                   setCustomerSearchQuery(`${c.companyName || c.name} (${cCode})`);
-                                  setFormBillingAddress(c.address || '');
-                                  setFormBillingCity(c.city || '');
-                                  setFormBillingState(c.state || '');
-                                  setFormBillingPincode(c.pincode || '');
-                                  if (sameAsBilling) {
-                                    setFormShippingAddress(c.address || '');
-                                    setFormShippingCity(c.city || '');
-                                    setFormShippingState(c.state || '');
-                                    setFormShippingPincode(c.pincode || '');
-                                  }
+                                  setFormBillingAddress(bAddr);
+                                  setFormBillingCity(bCity);
+                                  setFormBillingState(bState);
+                                  setFormBillingPincode(bPin);
+                                  setSameAsBilling(isSame);
+                                  setFormShippingAddress(sAddr);
+                                  setFormShippingCity(sCity);
+                                  setFormShippingState(sState);
+                                  setFormShippingPincode(sPin);
                                 }}
                                 className={`w-full text-left p-3 hover:bg-blue-50/80 transition-colors flex items-center justify-between gap-3 cursor-pointer ${
                                   isSelected ? 'bg-blue-50/90 border-l-4 border-blue-600' : ''
@@ -2095,138 +2107,57 @@ function QuotationsPageContent() {
                       <span>Please search and select an existing customer from the dropdown above.</span>
                     </div>
                   )}
-                  {/* Separate Billing & Shipping Address / City / State / Pincode */}
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3 mt-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Billing &amp; Shipping Address
-                      </span>
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={sameAsBilling}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setSameAsBilling(checked);
-                            if (checked) {
-                              setFormShippingAddress(formBillingAddress);
-                              setFormShippingCity(formBillingCity);
-                              setFormShippingState(formBillingState);
-                              setFormShippingPincode(formBillingPincode);
-                            }
-                          }}
-                          className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span>Shipping address same as Billing</span>
-                      </label>
-                    </div>
-
-                    {/* Billing Address */}
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                      <div className="sm:col-span-4">
-                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
-                          Billing Address
-                        </label>
-                        <input
-                          type="text"
-                          value={formBillingAddress}
-                          onChange={(e) => setFormBillingAddress(e.target.value)}
-                          placeholder="Street, area, landmark..."
-                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
-                        />
+                  {/* Auto-fetched Billing & Shipping Address from Customer */}
+                  {formCustomerId && (
+                    <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5 mt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                          Billing &amp; Shipping Address (From Customer)
+                        </span>
+                        <Link
+                          href="/sales/customers"
+                          className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                        >
+                          Edit in Customers →
+                        </Link>
                       </div>
-                      <div className="sm:col-span-2">
-                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
-                          Billing City
-                        </label>
-                        <input
-                          type="text"
-                          value={formBillingCity}
-                          onChange={(e) => setFormBillingCity(e.target.value)}
-                          placeholder="e.g. Pune"
-                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
-                          Billing State
-                        </label>
-                        <input
-                          type="text"
-                          value={formBillingState}
-                          onChange={(e) => setFormBillingState(e.target.value)}
-                          placeholder="e.g. Maharashtra"
-                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
-                          Billing Pincode
-                        </label>
-                        <input
-                          type="text"
-                          value={formBillingPincode}
-                          onChange={(e) => setFormBillingPincode(e.target.value)}
-                          placeholder="e.g. 411057"
-                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
-                        />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                          <div className="text-[10px] font-bold text-slate-500 uppercase mb-1">Bill To</div>
+                          <div className="text-slate-900 font-medium whitespace-pre-line">
+                            {formBillingAddress || <span className="text-slate-400 italic">Not set</span>}
+                          </div>
+                          {(formBillingCity || formBillingState || formBillingPincode) && (
+                            <div className="text-slate-700 mt-0.5">
+                              {[formBillingCity, formBillingState].filter(Boolean).join(', ')}
+                              {formBillingPincode ? ` - ${formBillingPincode}` : ''}
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-3 rounded-lg bg-blue-50/40 border border-blue-200">
+                          <div className="text-[10px] font-bold text-blue-700 uppercase mb-1">
+                            Ship To {sameAsBilling ? '(Same as Billing)' : ''}
+                          </div>
+                          <div className="text-slate-900 font-medium whitespace-pre-line">
+                            {(sameAsBilling ? formBillingAddress : formShippingAddress) || (
+                              <span className="text-slate-400 italic">Not set</span>
+                            )}
+                          </div>
+                          {(() => {
+                            const sCity = sameAsBilling ? formBillingCity : formShippingCity;
+                            const sState = sameAsBilling ? formBillingState : formShippingState;
+                            const sPin = sameAsBilling ? formBillingPincode : formShippingPincode;
+                            return (sCity || sState || sPin) ? (
+                              <div className="text-slate-700 mt-0.5">
+                                {[sCity, sState].filter(Boolean).join(', ')}
+                                {sPin ? ` - ${sPin}` : ''}
+                              </div>
+                            ) : null;
+                          })()}
+                        </div>
                       </div>
                     </div>
-
-                    {/* Shipping Address (shown only when unchecked) */}
-                    {!sameAsBilling && (
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-3 border-t border-dashed border-slate-200">
-                        <div className="sm:col-span-4">
-                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
-                            Shipping Address (Different from Billing)
-                          </label>
-                          <input
-                            type="text"
-                            value={formShippingAddress}
-                            onChange={(e) => setFormShippingAddress(e.target.value)}
-                            placeholder="Shipping street, area, landmark..."
-                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
-                            Shipping City
-                          </label>
-                          <input
-                            type="text"
-                            value={formShippingCity}
-                            onChange={(e) => setFormShippingCity(e.target.value)}
-                            placeholder="e.g. Jaipur"
-                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
-                            Shipping State
-                          </label>
-                          <input
-                            type="text"
-                            value={formShippingState}
-                            onChange={(e) => setFormShippingState(e.target.value)}
-                            placeholder="e.g. Rajasthan"
-                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
-                            Shipping Pincode
-                          </label>
-                          <input
-                            type="text"
-                            value={formShippingPincode}
-                            onChange={(e) => setFormShippingPincode(e.target.value)}
-                            placeholder="e.g. 302001"
-                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
 
                 {/* 2. Warranty & Freight Banner */}
