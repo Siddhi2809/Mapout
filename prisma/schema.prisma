@@ -273,6 +273,9 @@ model Quotation {
   orderNumber        String?
   adjustment         Float?          @default(0)
   billingAddress     String?
+  billingCity        String?
+  billingState       String?
+  billingPincode     String?
   contactPerson      String?
   customerGst        String?
   customerPhone      String?
@@ -280,6 +283,9 @@ model Quotation {
   freightCharges     Float?          @default(0)
   paymentMode        String?         @default("Prepaid")
   shippingAddress    String?
+  shippingCity       String?
+  shippingState      String?
+  shippingPincode    String?
   signatory          String?
   warrantyPeriod     String?
   warrantyTerms      String?
@@ -354,6 +360,14 @@ model SalesInvoice {
   paymentProofUploadedDate String?
   paymentVerificationNotes String?
   paymentRejectionReason   String?
+  billingAddress           String?
+  billingCity              String?
+  billingState             String?
+  billingPincode           String?
+  shippingAddress          String?
+  shippingCity             String?
+  shippingState            String?
+  shippingPincode          String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }

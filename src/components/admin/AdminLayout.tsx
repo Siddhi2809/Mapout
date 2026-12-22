@@ -882,16 +882,30 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
           {/* Search & Actions */}
           <div className="flex items-center gap-3">
-            <div className="relative hidden md:block w-72">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = globalSearch.trim();
+                router.push(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+              }}
+              className="relative hidden md:flex items-center w-80"
+            >
+              <Search className="w-4 h-4 absolute left-3 text-slate-400 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Global Admin Search (Orders, Customers, SKUs)..."
+                placeholder="Search e.g. 5 quantity, 5 qty quotation..."
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-14 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition"
               />
-            </div>
+              <button
+                type="submit"
+                className="absolute right-1.5 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer"
+                title="Open search results page"
+              >
+                Go
+              </button>
+            </form>
 
             {/* Notifications Trigger */}
             <Link

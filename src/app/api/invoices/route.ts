@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 let isInvoiceColumnsReady = false;
 async function ensureInvoiceColumns() {
   if (isInvoiceColumnsReady) return;
@@ -37,6 +39,30 @@ async function ensureInvoiceColumns() {
     `);
     await prisma.$executeRawUnsafe(`
       ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "paymentRejectionReason" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "billingAddress" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "billingCity" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "billingState" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "billingPincode" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "shippingAddress" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "shippingCity" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "shippingState" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "shippingPincode" TEXT;
     `);
     isInvoiceColumnsReady = true;
   } catch (err) {
@@ -111,7 +137,41 @@ export async function POST(request: Request) {
         createdBy: body.createdBy,
       },
     });
-    return NextResponse.json({ success: true, data: newInvoice }, { status: 201 });
+    // Persist billing/shipping address fields via safe SQL (works even before Prisma Client regeneration)
+    const addrFields: [string, any][] = [
+      ['billingAddress', body.billingAddress],
+      ['billingCity', body.billingCity],
+      ['billingState', body.billingState],
+      ['billingPincode', body.billingPincode],
+      ['shippingAddress', body.shippingAddress],
+      ['shippingCity', body.shippingCity],
+      ['shippingState', body.shippingState],
+      ['shippingPincode', body.shippingPincode],
+    ];
+    for (const [col, val] of addrFields) {
+      if (val !== undefined && val !== null) {
+        await prisma
+          .$executeRawUnsafe(`UPDATE "SalesInvoice" SET "${col}" = $1 WHERE id = $2`, String(val), newInvoice.id)
+          .catch(() => null);
+      }
+    }
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          ...newInvoice,
+          billingAddress: body.billingAddress || null,
+          billingCity: body.billingCity || null,
+          billingState: body.billingState || null,
+          billingPincode: body.billingPincode || null,
+          shippingAddress: body.shippingAddress || null,
+          shippingCity: body.shippingCity || null,
+          shippingState: body.shippingState || null,
+          shippingPincode: body.shippingPincode || null,
+        },
+      },
+      { status: 201 }
+    );
   } catch (error: any) {
     return NextResponse.json(
       { success: false, message: error.message || 'Failed to create invoice' },
@@ -186,6 +246,20 @@ export async function PUT(request: Request) {
       }
       if (data.paymentRejectionReason !== undefined) {
         await prisma.$executeRawUnsafe(`UPDATE "SalesInvoice" SET "paymentRejectionReason" = $1 WHERE id = $2`, data.paymentRejectionReason, existing.id);
+      }
+      for (const col of [
+        'billingAddress',
+        'billingCity',
+        'billingState',
+        'billingPincode',
+        'shippingAddress',
+        'shippingCity',
+        'shippingState',
+        'shippingPincode',
+      ]) {
+        if (data[col] !== undefined) {
+          await prisma.$executeRawUnsafe(`UPDATE "SalesInvoice" SET "${col}" = $1 WHERE id = $2`, data[col] ?? null, existing.id);
+        }
       }
     } catch {}
 

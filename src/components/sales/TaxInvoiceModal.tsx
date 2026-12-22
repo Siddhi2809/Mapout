@@ -163,14 +163,14 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
     linkedCust?.name ||
     invoice.customerName ||
     'NA';
-  const consigneeAddress =
-    linkedCust?.shippingAddress ||
-    linkedCust?.address ||
-    invoice.billingAddress ||
-    'NA';
-  const consigneeCity = linkedCust?.city || 'NA';
-  const consigneePincode = linkedCust?.pincode || 'NA';
-  const consigneeState = linkedCust?.state || 'NA';
+  const buyerAddress = invoice.billingAddress || linkedCust?.address || 'NA';
+  const buyerCity: string = invoice.billingCity?.trim() || '';
+  const buyerPincode: string = invoice.billingPincode?.trim() || '';
+  const buyerState: string = invoice.billingState?.trim() || '';
+  const consigneeAddress = invoice.shippingAddress || buyerAddress;
+  const consigneeCity: string = invoice.shippingCity?.trim() || buyerCity;
+  const consigneePincode: string = invoice.shippingPincode?.trim() || buyerPincode;
+  const consigneeState: string = invoice.shippingState?.trim() || buyerState;
   const consigneeGstin =
     invoice.gstNumber?.trim() ||
     linkedCust?.gstin?.trim() ||
@@ -188,14 +188,20 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
     consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || 'NA';
   }
 
+  let buyerStateCode = 'NA';
+  if (
+    consigneeGstin !== 'NA' &&
+    consigneeGstin.length >= 2 &&
+    !isNaN(Number(consigneeGstin.slice(0, 2)))
+  ) {
+    buyerStateCode = consigneeGstin.slice(0, 2);
+  } else if (buyerState && buyerState !== 'NA') {
+    buyerStateCode = INDIAN_STATE_CODES[buyerState.toUpperCase().trim()] || 'NA';
+  }
+
   const buyerName = consigneeName;
-  const buyerAddress = consigneeAddress;
-  const buyerCity = consigneeCity;
-  const buyerPincode = consigneePincode;
-  const buyerState = consigneeState;
   const buyerGstin = consigneeGstin;
-  const buyerStateCode = consigneeStateCode;
-  const placeOfSupply = buyerState;
+  const placeOfSupply = consigneeState;
 
   // SUNYASH is in Maharashtra (Code 27). If buyer is outside Maharashtra => IGST 18%
   const isInterstate = consigneeStateCode !== '27';
@@ -275,7 +281,7 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
     (invoice as any).paymentTerms || linkedCust?.paymentTerms || '100 % Advance';
   const quotationNumber = invoice.quotationNumber || '';
   const buyersOrderNo = invoice.salesOrderNumber || linkedOrder?.orderNumber || '';
-  const destination = `${consigneeCity} ${consigneeState}`;
+  const destination = [consigneeCity, consigneeState].filter(Boolean).join(' ') || 'NA';
 
   const sNum = invoice.serialNumber || linkedOrder?.serialNumber;
   const bNum = invoice.batchNumber || linkedOrder?.batchNumber;
@@ -326,15 +332,19 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
             <div className="text-[11px] text-slate-700 font-medium">Consignee (Ship to)</div>
             <div className="font-bold text-xs">{consigneeName}</div>
             <div>{consigneeAddress}</div>
-            <div>{consigneeCity} - {consigneePincode}</div>
-            <div>{consigneeState}</div>
+            {(consigneeCity || consigneePincode) && (
+              <div>{[consigneeCity, consigneePincode].filter(Boolean).join(' - ')}</div>
+            )}
+            {consigneeState && <div>{consigneeState}</div>}
             <div className="flex">
               <span className="w-28 font-medium">GSTIN/UIN</span>
               <span>: {consigneeGstin}</span>
             </div>
             <div className="flex">
               <span className="w-28 font-medium">State Name</span>
-              <span>: {consigneeState}, Code : {consigneeStateCode}</span>
+              <span>
+                : {consigneeState || consigneeStateCode !== 'NA' ? `${consigneeState || 'NA'}, Code : ${consigneeStateCode}` : 'NA'}
+              </span>
             </div>
           </div>
 
@@ -343,19 +353,23 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({
             <div className="text-[11px] text-slate-700 font-medium">Buyer (Bill to)</div>
             <div className="font-bold text-xs">{buyerName}</div>
             <div>{buyerAddress}</div>
-            <div>{buyerCity} - {buyerPincode}</div>
-            <div>{buyerState}</div>
+            {(buyerCity || buyerPincode) && (
+              <div>{[buyerCity, buyerPincode].filter(Boolean).join(' - ')}</div>
+            )}
+            {buyerState && <div>{buyerState}</div>}
             <div className="flex">
               <span className="w-28 font-medium">GSTIN/UIN</span>
               <span>: {buyerGstin}</span>
             </div>
             <div className="flex">
               <span className="w-28 font-medium">State Name</span>
-              <span>: {buyerState}, Code : {buyerStateCode}</span>
+              <span>
+                : {buyerState || buyerStateCode !== 'NA' ? `${buyerState || 'NA'}, Code : ${buyerStateCode}` : 'NA'}
+              </span>
             </div>
             <div className="flex">
               <span className="w-28 font-medium">Place of Supply</span>
-              <span>: {placeOfSupply}</span>
+              <span>: {placeOfSupply || 'NA'}</span>
             </div>
           </div>
         </div>

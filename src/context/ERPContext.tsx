@@ -2244,7 +2244,15 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       customerId: quotation.customerId,
       customerName: quotation.customerName,
       customerNumber: quotation.customerNumber || cust?.customerNumber || cust?.customerCode || 'CUS-101',
-      gstNumber: cust?.gstin || cust?.gstNumber || '',
+      gstNumber: quotation.customerGst || cust?.gstin || cust?.gstNumber || '',
+      billingAddress: quotation.billingAddress || '',
+      billingCity: quotation.billingCity || '',
+      billingState: quotation.billingState || '',
+      billingPincode: quotation.billingPincode || '',
+      shippingAddress: quotation.shippingAddress || quotation.billingAddress || '',
+      shippingCity: quotation.shippingCity || quotation.billingCity || '',
+      shippingState: quotation.shippingState || quotation.billingState || '',
+      shippingPincode: quotation.shippingPincode || quotation.billingPincode || '',
       items: invoiceItems,
       subtotal: quotation.subtotal,
       discountAmount: quotation.discountAmount,
@@ -3008,6 +3016,29 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updatedBy?: string
   ) => {
     const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    const targetOrder = salesOrders.find((so) => so.id === id || so.orderNumber === id);
+    const effectiveInvoiceProd =
+      dispatchStatus === 'DISPATCHED'
+        ? 'Dispatched'
+        : dispatchStatus === 'Ready to Dispatch'
+        ? 'Ready for Dispatch'
+        : orderStatus === 'Sent to Product'
+        ? 'Sent to Production'
+        : orderStatus &&
+          [
+            'Sent to Production',
+            'In Production',
+            'Production Completed',
+            'Packing',
+            'Packed',
+            'Ready for Dispatch',
+            'Dispatched',
+            'Completed',
+            'Delivered',
+          ].includes(orderStatus)
+        ? orderStatus
+        : undefined;
+
     setSalesOrders((prev) =>
       prev.map((so) => {
         if (so.id === id) {
@@ -3024,12 +3055,46 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             orderStatus: newStatus,
             dispatchStatus: dispatchStatus ?? so.dispatchStatus,
             paymentStatus: paymentStatus ?? so.paymentStatus,
+            productionStatus: effectiveInvoiceProd ?? so.productionStatus,
             statusHistory: updatedHistory,
           };
         }
         return so;
       })
     );
+
+    if (effectiveInvoiceProd) {
+      setInvoices((prevInv) =>
+        prevInv.map((inv) => {
+          const isValid = (v?: string) => Boolean(v && v.trim() !== '' && v.trim() !== 'N/A');
+          const matchesSO =
+            inv.salesOrderId === id ||
+            inv.salesOrderNumber === id ||
+            (targetOrder &&
+              (inv.salesOrderId === targetOrder.id ||
+                inv.salesOrderNumber === targetOrder.orderNumber ||
+                (isValid(targetOrder.invoiceId) && inv.id === targetOrder.invoiceId) ||
+                (isValid(targetOrder.invoiceNumber) && inv.invoiceNumber === targetOrder.invoiceNumber) ||
+                (isValid(targetOrder.quotationId) && inv.quotationId === targetOrder.quotationId) ||
+                (isValid(targetOrder.quotationNumber) && inv.quotationNumber === targetOrder.quotationNumber)));
+          return matchesSO ? { ...inv, productionStatus: effectiveInvoiceProd } : inv;
+        })
+      );
+    }
+
+    fetch('/api/sales-orders', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: targetOrder?.id || id,
+        orderNumber: targetOrder?.orderNumber,
+        orderStatus,
+        dispatchStatus,
+        paymentStatus,
+        productionStatus: effectiveInvoiceProd,
+      }),
+    }).catch((err) => console.warn('Failed to sync sales order status to DB:', err));
+
     return { success: true };
   };
 
@@ -3235,17 +3300,31 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     // Sync linked invoice details and packing images
+    const isValidRef = (v?: string) => Boolean(v && v.trim() !== '' && v.trim() !== 'N/A');
+    const matchesLinkedInvoice = (inv: SalesInvoice) =>
+      inv.salesOrderId === id ||
+      inv.salesOrderNumber === id ||
+      (existingOrder &&
+        (inv.salesOrderId === existingOrder.id ||
+          (isValidRef(existingOrder.orderNumber) && inv.salesOrderNumber === existingOrder.orderNumber) ||
+          (isValidRef(existingOrder.invoiceId) && inv.id === existingOrder.invoiceId) ||
+          (isValidRef(existingOrder.invoiceNumber) && inv.invoiceNumber === existingOrder.invoiceNumber) ||
+          (isValidRef(existingOrder.quotationId) && inv.quotationId === existingOrder.quotationId) ||
+          (isValidRef(existingOrder.quotationNumber) && inv.quotationNumber === existingOrder.quotationNumber)));
+
+    const effectiveInvoiceProdStatus =
+      data.orderStatus && ['Dispatched', 'Completed', 'Delivered', 'Ready for Dispatch'].includes(data.orderStatus)
+        ? data.orderStatus
+        : data.productionStatus ||
+          (data.orderStatus === 'Sent to Product' ? 'Sent to Production' : data.orderStatus);
+
     setInvoices((prevInv) =>
       prevInv.map((inv) => {
-        const matchesSO =
-          inv.salesOrderId === id ||
-          inv.salesOrderNumber === id ||
-          salesOrders.find((so) => so.id === id)?.invoiceId === inv.id;
-        if (matchesSO) {
+        if (matchesLinkedInvoice(inv)) {
           const mergedPacked = Array.from(new Set([...(images.length > 0 ? images : inv.packedImages || [])]));
           return {
             ...inv,
-            productionStatus: data.productionStatus || data.orderStatus || inv.productionStatus,
+            productionStatus: effectiveInvoiceProdStatus || inv.productionStatus,
             packingNotes: data.packingNotes !== undefined ? data.packingNotes : inv.packingNotes,
             productionNotes: data.productionNotes !== undefined ? data.productionNotes : inv.productionNotes,
             packedImages: mergedPacked,
@@ -3257,20 +3336,16 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     );
 
-    // Sync to DB invoice
-    const linkedInvoice = invoices.find(
-      (inv) =>
-        inv.salesOrderId === id ||
-        inv.salesOrderNumber === id ||
-        salesOrders.find((so) => so.id === id)?.invoiceId === inv.id
-    );
-    if (linkedInvoice) {
+    // Sync to DB invoice(s)
+    const linkedInvoices = invoices.filter(matchesLinkedInvoice);
+    for (const linkedInvoice of linkedInvoices) {
       fetch('/api/invoices', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: linkedInvoice.id,
-          productionStatus: data.productionStatus || data.orderStatus,
+          invoiceNumber: linkedInvoice.invoiceNumber,
+          productionStatus: effectiveInvoiceProdStatus,
           packingNotes: data.packingNotes,
           productionNotes: data.productionNotes,
           packedImages: images,
@@ -4607,6 +4682,14 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     dispatchStatus?: SalesOrder['dispatchStatus'],
     paymentStatus?: SalesOrder['paymentStatus']
   ) => {
+    const targetOrder = salesOrders.find((so) => so.id === id || so.orderNumber === id);
+    const effectiveProd =
+      dispatchStatus === 'DISPATCHED'
+        ? 'Dispatched'
+        : dispatchStatus === 'Ready to Dispatch'
+        ? 'Ready for Dispatch'
+        : undefined;
+
     setSalesOrders((prev) =>
       prev.map((so) => {
         if (so.id === id) {
@@ -4614,11 +4697,42 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...so,
             dispatchStatus: dispatchStatus ?? so.dispatchStatus,
             paymentStatus: paymentStatus ?? so.paymentStatus,
+            productionStatus: effectiveProd ?? so.productionStatus,
           };
         }
         return so;
       })
     );
+
+    if (effectiveProd) {
+      setInvoices((prevInv) =>
+        prevInv.map((inv) => {
+          const isValid = (v?: string) => Boolean(v && v.trim() !== '' && v.trim() !== 'N/A');
+          const matchesSO =
+            inv.salesOrderId === id ||
+            inv.salesOrderNumber === id ||
+            (targetOrder &&
+              (inv.salesOrderId === targetOrder.id ||
+                inv.salesOrderNumber === targetOrder.orderNumber ||
+                (isValid(targetOrder.invoiceId) && inv.id === targetOrder.invoiceId) ||
+                (isValid(targetOrder.invoiceNumber) && inv.invoiceNumber === targetOrder.invoiceNumber) ||
+                (isValid(targetOrder.quotationId) && inv.quotationId === targetOrder.quotationId) ||
+                (isValid(targetOrder.quotationNumber) && inv.quotationNumber === targetOrder.quotationNumber)));
+          return matchesSO ? { ...inv, productionStatus: effectiveProd } : inv;
+        })
+      );
+      fetch('/api/sales-orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: targetOrder?.id || id,
+          orderNumber: targetOrder?.orderNumber,
+          dispatchStatus,
+          paymentStatus,
+          productionStatus: effectiveProd,
+        }),
+      }).catch(() => null);
+    }
   };
 
   // --- SUPPLIER ACTIONS ---

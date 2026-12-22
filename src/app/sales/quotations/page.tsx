@@ -439,6 +439,16 @@ function QuotationsPageContent() {
     '6 Month Free Replacement Warranty only applicable for Data Cables and 1 Year Warranty Applicable for GPS Telematics Devices.'
   );
   const [formSignatory, setFormSignatory] = useState('Ms. Mayuri Shinde');
+  // Separate Billing & Shipping Address / City / State / Pincode
+  const [formBillingAddress, setFormBillingAddress] = useState('');
+  const [formBillingCity, setFormBillingCity] = useState('');
+  const [formBillingState, setFormBillingState] = useState('');
+  const [formBillingPincode, setFormBillingPincode] = useState('');
+  const [sameAsBilling, setSameAsBilling] = useState(true);
+  const [formShippingAddress, setFormShippingAddress] = useState('');
+  const [formShippingCity, setFormShippingCity] = useState('');
+  const [formShippingState, setFormShippingState] = useState('');
+  const [formShippingPincode, setFormShippingPincode] = useState('');
   const [formTerms, setFormTerms] = useState(
     'Price Valid with MOQ and all parts as 1 PO\nPayment : 100 % Advance\nTax, Shipping : Extra if applicable\nQuote Validity : 7 Days or till quoted stock available\nEx Works : Sunyash Multi Trading\nTerms : Sunyash Multi Trading Pvt Ltd - India\nStock Subjected to Prior Sale, we may not be able to support if quoted stock lost'
   );
@@ -527,6 +537,25 @@ function QuotationsPageContent() {
     );
     setFormNotes(q.notes || '');
     setFormTerms(q.termsAndConditions || '');
+    setFormBillingAddress(q.billingAddress || '');
+    setFormBillingCity(q.billingCity || '');
+    setFormBillingState(q.billingState || '');
+    setFormBillingPincode(q.billingPincode || '');
+    const sAddr = q.shippingAddress || '';
+    const sCity = q.shippingCity || '';
+    const sState = q.shippingState || '';
+    const sPin = q.shippingPincode || '';
+    const hasDiffShipping =
+      Boolean(sAddr || sCity || sState || sPin) &&
+      (sAddr !== (q.billingAddress || '') ||
+        sCity !== (q.billingCity || '') ||
+        sState !== (q.billingState || '') ||
+        sPin !== (q.billingPincode || ''));
+    setSameAsBilling(!hasDiffShipping);
+    setFormShippingAddress(sAddr);
+    setFormShippingCity(sCity);
+    setFormShippingState(sState);
+    setFormShippingPincode(sPin);
     setIsCreateModalOpen(true);
   };
 
@@ -538,6 +567,15 @@ function QuotationsPageContent() {
     const nextCode = generateEntityCode('QUOTATION');
     setFormQuotationNumber(nextCode);
     setFormCustomerId(customers[0]?.id || '');
+    setFormBillingAddress('');
+    setFormBillingCity('');
+    setFormBillingState('');
+    setFormBillingPincode('');
+    setSameAsBilling(true);
+    setFormShippingAddress('');
+    setFormShippingCity('');
+    setFormShippingState('');
+    setFormShippingPincode('');
     setFormQuotationDate(new Date().toISOString().split('T')[0]);
     const validD = new Date();
     validD.setDate(validD.getDate() + 7);
@@ -758,11 +796,17 @@ function QuotationsPageContent() {
       paymentMode: formPaymentMode,
       termsAndConditions: formTerms,
       notes: formNotes,
-      contactPerson: customer?.contactPerson || customerName,
-      billingAddress: customer?.address || '',
-      shippingAddress: customer?.shippingAddress || customer?.address || '',
-      customerGst: customer?.gstin || customer?.gstNumber || '',
-      customerPhone: customer?.mobile || customer?.phone || '',
+      contactPerson: quoteCustomerOverride.contactPerson || customer?.contactPerson || customerName,
+      billingAddress: formBillingAddress.trim(),
+      billingCity: formBillingCity.trim(),
+      billingState: formBillingState.trim(),
+      billingPincode: formBillingPincode.trim(),
+      shippingAddress: (sameAsBilling ? formBillingAddress : formShippingAddress).trim(),
+      shippingCity: (sameAsBilling ? formBillingCity : formShippingCity).trim(),
+      shippingState: (sameAsBilling ? formBillingState : formShippingState).trim(),
+      shippingPincode: (sameAsBilling ? formBillingPincode : formShippingPincode).trim(),
+      customerGst: quoteCustomerOverride.gstNumber || customer?.gstin || customer?.gstNumber || '',
+      customerPhone: quoteCustomerOverride.phone || customer?.mobile || customer?.phone || '',
       deliveryTerms: formDeliveryTerms,
       warrantyTerms: formWarrantyTerms,
       signatory: formSignatory,
@@ -1900,6 +1944,16 @@ function QuotationsPageContent() {
                                   setFormCustomerId(c.id);
                                   setIsCustomerSelectorOpen(false);
                                   setCustomerSearchQuery(`${c.companyName || c.name} (${cCode})`);
+                                  setFormBillingAddress(c.address || '');
+                                  setFormBillingCity(c.city || '');
+                                  setFormBillingState(c.state || '');
+                                  setFormBillingPincode(c.pincode || '');
+                                  if (sameAsBilling) {
+                                    setFormShippingAddress(c.address || '');
+                                    setFormShippingCity(c.city || '');
+                                    setFormShippingState(c.state || '');
+                                    setFormShippingPincode(c.pincode || '');
+                                  }
                                 }}
                                 className={`w-full text-left p-3 hover:bg-blue-50/80 transition-colors flex items-center justify-between gap-3 cursor-pointer ${
                                   isSelected ? 'bg-blue-50/90 border-l-4 border-blue-600' : ''
@@ -2041,6 +2095,138 @@ function QuotationsPageContent() {
                       <span>Please search and select an existing customer from the dropdown above.</span>
                     </div>
                   )}
+                  {/* Separate Billing & Shipping Address / City / State / Pincode */}
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3 mt-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        Billing &amp; Shipping Address
+                      </span>
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={sameAsBilling}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setSameAsBilling(checked);
+                            if (checked) {
+                              setFormShippingAddress(formBillingAddress);
+                              setFormShippingCity(formBillingCity);
+                              setFormShippingState(formBillingState);
+                              setFormShippingPincode(formBillingPincode);
+                            }
+                          }}
+                          className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span>Shipping address same as Billing</span>
+                      </label>
+                    </div>
+
+                    {/* Billing Address */}
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                      <div className="sm:col-span-4">
+                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
+                          Billing Address
+                        </label>
+                        <input
+                          type="text"
+                          value={formBillingAddress}
+                          onChange={(e) => setFormBillingAddress(e.target.value)}
+                          placeholder="Street, area, landmark..."
+                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
+                          Billing City
+                        </label>
+                        <input
+                          type="text"
+                          value={formBillingCity}
+                          onChange={(e) => setFormBillingCity(e.target.value)}
+                          placeholder="e.g. Pune"
+                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
+                          Billing State
+                        </label>
+                        <input
+                          type="text"
+                          value={formBillingState}
+                          onChange={(e) => setFormBillingState(e.target.value)}
+                          placeholder="e.g. Maharashtra"
+                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5 uppercase">
+                          Billing Pincode
+                        </label>
+                        <input
+                          type="text"
+                          value={formBillingPincode}
+                          onChange={(e) => setFormBillingPincode(e.target.value)}
+                          placeholder="e.g. 411057"
+                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Shipping Address (shown only when unchecked) */}
+                    {!sameAsBilling && (
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-3 border-t border-dashed border-slate-200">
+                        <div className="sm:col-span-4">
+                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
+                            Shipping Address (Different from Billing)
+                          </label>
+                          <input
+                            type="text"
+                            value={formShippingAddress}
+                            onChange={(e) => setFormShippingAddress(e.target.value)}
+                            placeholder="Shipping street, area, landmark..."
+                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
+                            Shipping City
+                          </label>
+                          <input
+                            type="text"
+                            value={formShippingCity}
+                            onChange={(e) => setFormShippingCity(e.target.value)}
+                            placeholder="e.g. Jaipur"
+                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
+                            Shipping State
+                          </label>
+                          <input
+                            type="text"
+                            value={formShippingState}
+                            onChange={(e) => setFormShippingState(e.target.value)}
+                            placeholder="e.g. Rajasthan"
+                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-blue-700 mb-0.5 uppercase">
+                            Shipping Pincode
+                          </label>
+                          <input
+                            type="text"
+                            value={formShippingPincode}
+                            onChange={(e) => setFormShippingPincode(e.target.value)}
+                            placeholder="e.g. 302001"
+                            className="w-full px-3 py-1.5 text-xs bg-blue-50/30 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* 2. Warranty & Freight Banner */}
@@ -2555,15 +2741,18 @@ function QuotationsPageContent() {
               <div id="quotation-print-area" className="p-4 md:p-8 overflow-y-auto flex-1 font-sans text-slate-900 bg-slate-100 print:bg-white print:p-0 print:overflow-visible">
                 {(() => {
                   const cust = customers.find((c) => c.id === selectedQuotation.customerId);
-                  const accountName = selectedQuotation.customerName || cust?.name || 'BTM SHOPPEE';
-                  const contactName = selectedQuotation.contactPerson || cust?.contactPerson || 'Naveen Kumar Kanakaraj';
-                  const billAddress = selectedQuotation.billingAddress || cust?.address || 'No 94,100 Feet Ring Road, BTM 1 st Stage Next to Citi Bank ATM';
-                  const shipAddress = selectedQuotation.shippingAddress || cust?.shippingAddress || billAddress;
-                  const city = cust?.city || 'Banglore';
-                  const state = cust?.state || 'Karnataka';
-                  const pincode = cust?.pincode || '560029';
+                  const accountName = selectedQuotation.customerName || cust?.name || 'N/A';
+                  const contactName = selectedQuotation.contactPerson || cust?.contactPerson || 'N/A';
+                  const billAddress = selectedQuotation.billingAddress || '';
+                  const billCity = selectedQuotation.billingCity || '';
+                  const billState = selectedQuotation.billingState || '';
+                  const billPincode = selectedQuotation.billingPincode || '';
+                  const shipAddress = selectedQuotation.shippingAddress || billAddress;
+                  const shipCity = selectedQuotation.shippingCity || billCity;
+                  const shipState = selectedQuotation.shippingState || billState;
+                  const shipPincode = selectedQuotation.shippingPincode || billPincode;
                   const gstNo = selectedQuotation.customerGst || cust?.gstNumber || 'N/A';
-                  const phoneNo = selectedQuotation.customerPhone || cust?.phone || '8152876531';
+                  const phoneNo = selectedQuotation.customerPhone || cust?.mobile || cust?.phone || 'N/A';
 
                   const itemsTotal = (selectedQuotation.items || []).reduce((sum, it) => sum + (it.rate * it.quantity), 0);
                   const freight = Number(selectedQuotation.freightCharges ?? (selectedQuotation.subtotal > itemsTotal ? selectedQuotation.subtotal - itemsTotal : 0));
@@ -2621,9 +2810,13 @@ function QuotationsPageContent() {
                             <div>
                               <div className="font-bold text-[13px] text-black uppercase mb-1">BILL TO:</div>
                               <div className="font-bold text-[13px] text-black mb-0.5">{accountName}</div>
-                              <div className="text-slate-800">{billAddress}</div>
-                              <div className="text-slate-800">{city}</div>
-                              <div className="text-slate-800">{state} - {pincode}</div>
+                              {billAddress && <div className="text-slate-800">{billAddress}</div>}
+                              {billCity && <div className="text-slate-800">{billCity}</div>}
+                              {(billState || billPincode) && (
+                                <div className="text-slate-800">
+                                  {[billState, billPincode].filter(Boolean).join(' - ')}
+                                </div>
+                              )}
                               <div className="text-slate-800">India</div>
                               <div className="font-semibold text-black mt-1">GST No - {gstNo}</div>
                             </div>
@@ -2632,9 +2825,13 @@ function QuotationsPageContent() {
                             <div>
                               <div className="font-bold text-[13px] text-black uppercase mb-1">SHIP TO:</div>
                               <div className="font-bold text-[13px] text-black mb-0.5">{accountName}</div>
-                              <div className="text-slate-800">{shipAddress}</div>
-                              <div className="text-slate-800">{city}</div>
-                              <div className="text-slate-800">{state} - {pincode}</div>
+                              {shipAddress && <div className="text-slate-800">{shipAddress}</div>}
+                              {shipCity && <div className="text-slate-800">{shipCity}</div>}
+                              {(shipState || shipPincode) && (
+                                <div className="text-slate-800">
+                                  {[shipState, shipPincode].filter(Boolean).join(' - ')}
+                                </div>
+                              )}
                               <div className="text-slate-800">India</div>
                               <div className="font-semibold text-black mt-1">Mo No - {phoneNo}</div>
                             </div>

@@ -6,7 +6,7 @@ import { DashboardLayout } from '@/components/DashboardLayout';
 import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { SALES_NAV } from '@/lib/nav';
 import { useERP } from '@/context/ERPContext';
-import { SalesInvoice } from '@/types/erp';
+import { SalesInvoice, SalesOrder } from '@/types/erp';
 import { numberToIndianWords } from '@/lib/numberToWords';
 import {
   FileText,
@@ -272,15 +272,59 @@ export default function InvoicesPage() {
     setTimeout(() => setToastMessage(null), 5000);
   };
 
+  const PRODUCTION_STAGES = [
+    'Sent to Production',
+    'In Production',
+    'Production Completed',
+    'Packing',
+    'Packed',
+    'Ready for Dispatch',
+    'Dispatched',
+    'Completed',
+    'Delivered',
+  ];
+
   // Find linked SalesOrder for an invoice to get live production status & images
   const getLinkedOrder = (inv: SalesInvoice) => {
     return salesOrders.find(
       (so) =>
         so.invoiceId === inv.id ||
-        (inv.salesOrderId && so.id === inv.salesOrderId) ||
-        (so.orderNumber && so.orderNumber === inv.salesOrderNumber) ||
-        (inv.quotationId && so.quotationId === inv.quotationId)
+        (inv.invoiceNumber && so.invoiceNumber === inv.invoiceNumber) ||
+        (inv.salesOrderId && inv.salesOrderId !== 'N/A' && so.id === inv.salesOrderId) ||
+        (inv.salesOrderNumber && inv.salesOrderNumber !== 'N/A' && so.orderNumber === inv.salesOrderNumber) ||
+        (inv.quotationId && so.quotationId === inv.quotationId) ||
+        (inv.quotationNumber && inv.quotationNumber !== 'N/A' && so.quotationNumber === inv.quotationNumber)
     );
+  };
+
+  // Derive live production status from linked Sales Order first, falling back to invoice field
+  const getEffectiveProductionStatus = (inv: SalesInvoice, linkedOrder?: SalesOrder) => {
+    const dStatus = linkedOrder?.dispatchStatus as string | undefined;
+    if (dStatus === 'DISPATCHED' || dStatus === 'Dispatched') {
+      return 'Dispatched';
+    }
+    if (
+      linkedOrder?.orderStatus &&
+      ['Dispatched', 'Completed', 'Delivered', 'Ready for Dispatch'].includes(linkedOrder.orderStatus)
+    ) {
+      return linkedOrder.orderStatus;
+    }
+    if (dStatus === 'Ready to Dispatch') {
+      return 'Ready for Dispatch';
+    }
+    if (linkedOrder?.productionStatus && linkedOrder.productionStatus.trim() !== '') {
+      return linkedOrder.productionStatus;
+    }
+    if (linkedOrder?.orderStatus === 'Sent to Product') {
+      return 'Sent to Production';
+    }
+    if (linkedOrder?.orderStatus && PRODUCTION_STAGES.includes(linkedOrder.orderStatus)) {
+      return linkedOrder.orderStatus;
+    }
+    if (inv.productionStatus && inv.productionStatus.trim() !== '') {
+      return inv.productionStatus;
+    }
+    return 'Not Sent';
   };
 
   const availableCities = useMemo(() => {
@@ -330,7 +374,7 @@ export default function InvoicesPage() {
       let matchProd = true;
       if (productionFilter !== 'ALL') {
         const linked = getLinkedOrder(inv);
-        const pStatus = inv.productionStatus || linked?.productionStatus || 'Not Sent';
+        const pStatus = getEffectiveProductionStatus(inv, linked);
         matchProd = pStatus === productionFilter;
       }
 
@@ -360,7 +404,8 @@ export default function InvoicesPage() {
     const pendingPayment = list.filter((i) => i.paymentStatus !== 'Paid' && i.invoiceStatus !== 'Payment Completed').length;
     const sentToProduction = list.filter((i) => {
       const linked = getLinkedOrder(i);
-      return i.productionStatus === 'Sent to Production' || linked?.orderStatus === 'Sent to Production' || linked?.productionStatus === 'Sent to Production';
+      const pStatus = getEffectiveProductionStatus(i, linked);
+      return PRODUCTION_STAGES.includes(pStatus);
     }).length;
     return { total, paid, pendingPayment, sentToProduction };
   }, [invoices, salesOrders, scopedSalesperson, filteredInvoices]);
@@ -866,8 +911,12 @@ export default function InvoicesPage() {
                 <option value="Not Sent">Not Sent</option>
                 <option value="Sent to Production">Sent to Production</option>
                 <option value="In Production">In Production</option>
+                <option value="Production Completed">Production Completed</option>
+                <option value="Packing">Packing</option>
                 <option value="Packed">Packed</option>
                 <option value="Ready for Dispatch">Ready for Dispatch</option>
+                <option value="Dispatched">Dispatched</option>
+                <option value="Completed">Completed</option>
               </select>
 
               {(startDate || endDate || cityFilter !== 'ALL' || paymentFilter !== 'ALL' || productionFilter !== 'ALL' || searchQuery) && (
@@ -896,20 +945,20 @@ export default function InvoicesPage() {
 
         {/* Invoices Table */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          <div className="w-full overflow-hidden">
-            <table className="table-fixed w-full text-left text-xs border-collapse">
+          <div className="w-full overflow-x-auto">
+            <table className="table-fixed w-full min-w-[1020px] text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-700 uppercase tracking-wider font-bold text-[11px]">
-                  <th className="py-3 px-3 w-[11%]">Invoice #</th>
+                  <th className="py-3 px-3 w-[9%]">Invoice #</th>
                   <th className="py-3 px-2 w-[8%]">Date</th>
-                  <th className="py-3 px-3 w-[17%]">Customer</th>
-                  <th className="py-3 px-2 w-[9%]">Quotation Ref</th>
+                  <th className="py-3 px-3 w-[14%]">Customer</th>
+                  <th className="py-3 px-2 w-[8%]">Quotation Ref</th>
                   <th className="py-3 px-2.5 text-right w-[9%]">Grand Total</th>
-                  <th className="py-3 px-2.5 text-right text-emerald-700 w-[8%]">Paid</th>
-                  <th className="py-3 px-2.5 text-right text-rose-700 w-[8%]">Pending</th>
-                  <th className="py-3 px-2 text-center w-[10%]">Payment Status</th>
-                  <th className="py-3 px-2 text-center w-[9%]">Production</th>
-                  <th className="py-3 px-2.5 text-center w-[11%]">Actions</th>
+                  <th className="py-3 px-2.5 text-right text-emerald-700 w-[7%]">Paid</th>
+                  <th className="py-3 px-2.5 text-right text-rose-700 w-[7%]">Pending</th>
+                  <th className="py-3 px-2 text-center w-[11%]">Payment Status</th>
+                  <th className="py-3 px-2 text-center w-[13%]">Production</th>
+                  <th className="py-3 px-2.5 text-center w-[14%]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -928,20 +977,9 @@ export default function InvoicesPage() {
                     inv.paymentStatus === 'Payment Verified' ||
                     (Array.isArray(inv.paymentProofFiles) && inv.paymentProofFiles.length > 0);
 
-                  const prodStatus =
-                    inv.productionStatus ||
-                    linkedOrder?.productionStatus ||
-                    (linkedOrder?.orderStatus === 'Sent to Production' ? 'Sent to Production' : 'Not Sent');
+                  const prodStatus = getEffectiveProductionStatus(inv, linkedOrder);
 
-                  const isSentToProd =
-                    prodStatus === 'Sent to Production' ||
-                    prodStatus === 'In Production' ||
-                    prodStatus === 'Production Completed' ||
-                    prodStatus === 'Packing' ||
-                    prodStatus === 'Packed' ||
-                    prodStatus === 'Ready for Dispatch' ||
-                    prodStatus === 'Dispatched' ||
-                    prodStatus === 'Completed';
+                  const isSentToProd = PRODUCTION_STAGES.includes(prodStatus);
 
                   return (
                     <tr key={inv.id} className="hover:bg-slate-50/70 transition">
@@ -990,9 +1028,10 @@ export default function InvoicesPage() {
                       </td>
                       <td className="py-2.5 px-2 text-center align-middle">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap border ${getProductionBadge(
+                          className={`inline-block max-w-full px-2 py-0.5 rounded-full text-[9px] font-bold leading-tight text-center border ${getProductionBadge(
                             prodStatus
                           )}`}
+                          title={prodStatus}
                         >
                           {prodStatus}
                         </span>
@@ -1312,20 +1351,9 @@ export default function InvoicesPage() {
             selectedInvoice.paymentStatus === 'Payment Verified' ||
             (Array.isArray(selectedInvoice.paymentProofFiles) && selectedInvoice.paymentProofFiles.length > 0);
 
-          const prodStatus =
-            selectedInvoice.productionStatus ||
-            linkedOrder?.productionStatus ||
-            (linkedOrder?.orderStatus === 'Sent to Production' ? 'Sent to Production' : 'Not Sent');
+          const prodStatus = getEffectiveProductionStatus(selectedInvoice, linkedOrder);
 
-          const isSentToProd =
-            prodStatus === 'Sent to Production' ||
-            prodStatus === 'In Production' ||
-            prodStatus === 'Production Completed' ||
-            prodStatus === 'Packing' ||
-            prodStatus === 'Packed' ||
-            prodStatus === 'Ready for Dispatch' ||
-            prodStatus === 'Dispatched' ||
-            prodStatus === 'Completed';
+          const isSentToProd = PRODUCTION_STAGES.includes(prodStatus);
 
           const imagesToShow = selectedInvoice.packedImages || linkedOrder?.packedImages || [];
           const packNotes = selectedInvoice.packingNotes || linkedOrder?.packingNotes;
@@ -1353,14 +1381,14 @@ export default function InvoicesPage() {
             cust?.name ||
             selectedInvoice.customerName ||
             'NA';
-          const consigneeAddress =
-            cust?.shippingAddress ||
-            cust?.address ||
-            selectedInvoice.billingAddress ||
-            'NA';
-          const consigneeCity = cust?.city || 'NA';
-          const consigneePincode = cust?.pincode || 'NA';
-          const consigneeState = cust?.state || 'NA';
+          const buyerAddress = selectedInvoice.billingAddress || cust?.address || 'NA';
+          const buyerCity: string = selectedInvoice.billingCity?.trim() || '';
+          const buyerPincode: string = selectedInvoice.billingPincode?.trim() || '';
+          const buyerState: string = selectedInvoice.billingState?.trim() || '';
+          const consigneeAddress = selectedInvoice.shippingAddress || buyerAddress;
+          const consigneeCity: string = selectedInvoice.shippingCity?.trim() || buyerCity;
+          const consigneePincode: string = selectedInvoice.shippingPincode?.trim() || buyerPincode;
+          const consigneeState: string = selectedInvoice.shippingState?.trim() || buyerState;
           const consigneeGstin =
             selectedInvoice.gstNumber?.trim() ||
             cust?.gstin?.trim() ||
@@ -1378,14 +1406,20 @@ export default function InvoicesPage() {
             consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || 'NA';
           }
 
+          let buyerStateCode = 'NA';
+          if (
+            consigneeGstin !== 'NA' &&
+            consigneeGstin.length >= 2 &&
+            !isNaN(Number(consigneeGstin.slice(0, 2)))
+          ) {
+            buyerStateCode = consigneeGstin.slice(0, 2);
+          } else if (buyerState && buyerState !== 'NA') {
+            buyerStateCode = INDIAN_STATE_CODES[buyerState.toUpperCase().trim()] || 'NA';
+          }
+
           const buyerName = consigneeName;
-          const buyerAddress = consigneeAddress;
-          const buyerCity = consigneeCity;
-          const buyerPincode = consigneePincode;
-          const buyerState = consigneeState;
           const buyerGstin = consigneeGstin;
-          const buyerStateCode = consigneeStateCode;
-          const placeOfSupply = buyerState;
+          const placeOfSupply = consigneeState;
 
           // SUNYASH is in Maharashtra (Code 27). If buyer is outside Maharashtra => IGST 18%
           const isInterstate = consigneeStateCode !== '27';
@@ -1465,7 +1499,7 @@ export default function InvoicesPage() {
             (selectedInvoice as any).paymentTerms || cust?.paymentTerms || '100 % Advance';
           const quotationNumber = selectedInvoice.quotationNumber || '';
           const buyersOrderNo = selectedInvoice.salesOrderNumber || '';
-          const destination = `${consigneeCity} ${consigneeState}`;
+          const destination = [consigneeCity, consigneeState].filter(Boolean).join(' ') || 'NA';
 
           const remarksStr =
             sNum || bNum
@@ -1666,15 +1700,19 @@ export default function InvoicesPage() {
                               <div className="text-[10px] text-slate-700 font-medium">Consignee (Ship to)</div>
                               <div className="font-bold text-[11px]">{consigneeName}</div>
                               <div>{consigneeAddress}</div>
-                              <div>{consigneeCity} - {consigneePincode}</div>
-                              <div>{consigneeState}</div>
+                              {(consigneeCity || consigneePincode) && (
+                                <div>{[consigneeCity, consigneePincode].filter(Boolean).join(' - ')}</div>
+                              )}
+                              {consigneeState && <div>{consigneeState}</div>}
                               <div className="flex">
                                 <span className="w-24">GSTIN/UIN</span>
                                 <span>: {consigneeGstin}</span>
                               </div>
                               <div className="flex">
                                 <span className="w-24">State Name</span>
-                                <span>: {consigneeState}, Code : {consigneeStateCode}</span>
+                                <span>
+                                  : {consigneeState || consigneeStateCode !== 'NA' ? `${consigneeState || 'NA'}, Code : ${consigneeStateCode}` : 'NA'}
+                                </span>
                               </div>
                             </div>
 
@@ -1683,19 +1721,23 @@ export default function InvoicesPage() {
                               <div className="text-[10px] text-slate-700 font-medium">Buyer (Bill to)</div>
                               <div className="font-bold text-[11px]">{buyerName}</div>
                               <div>{buyerAddress}</div>
-                              <div>{buyerCity} - {buyerPincode}</div>
-                              <div>{buyerState}</div>
+                              {(buyerCity || buyerPincode) && (
+                                <div>{[buyerCity, buyerPincode].filter(Boolean).join(' - ')}</div>
+                              )}
+                              {buyerState && <div>{buyerState}</div>}
                               <div className="flex">
                                 <span className="w-24">GSTIN/UIN</span>
                                 <span>: {buyerGstin}</span>
                               </div>
                               <div className="flex">
                                 <span className="w-24">State Name</span>
-                                <span>: {buyerState}, Code : {buyerStateCode}</span>
+                                <span>
+                                  : {buyerState || buyerStateCode !== 'NA' ? `${buyerState || 'NA'}, Code : ${buyerStateCode}` : 'NA'}
+                                </span>
                               </div>
                               <div className="flex">
                                 <span className="w-24">Place of Supply</span>
-                                <span>: {placeOfSupply}</span>
+                                <span>: {placeOfSupply || 'NA'}</span>
                               </div>
                             </div>
                           </div>

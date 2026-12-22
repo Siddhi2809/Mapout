@@ -266,6 +266,14 @@ export interface PurchaseOrder {
   totalAmount: number;
   amountPaid: number;
   receivedQuantity?: number;
+  billingAddress?: string;
+  billingCity?: string;
+  billingState?: string;
+  billingPincode?: string;
+  shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
   paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
   status: 'Draft' | 'Pending' | 'Approved' | 'Partially Received' | 'Received' | 'Cancelled' | 'SENT' | string;
   notes?: string;
@@ -411,7 +419,13 @@ export interface Customer {
   paymentTerms?: string;
   creditLimit: number;
   shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
   billingAddress?: string;
+  billingCity?: string;
+  billingState?: string;
+  billingPincode?: string;
   customerSource?: 'Website' | 'Amazon' | 'IndiaMART' | 'WhatsApp' | 'Referral' | 'Dealer' | 'Distributor' | 'Other' | string;
   assignedSalesUser?: string;
   totalOrders?: number;
@@ -670,7 +684,13 @@ export interface Quotation {
   adjustment?: number;
   contactPerson?: string;
   shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
   billingAddress?: string;
+  billingCity?: string;
+  billingState?: string;
+  billingPincode?: string;
   customerGst?: string;
   customerPhone?: string;
   deliveryTerms?: string;
@@ -699,6 +719,14 @@ export interface SalesOrder {
   grandTotal: number;
   amountPaid: number;
   amountOutstanding?: number;
+  billingAddress?: string;
+  billingCity?: string;
+  billingState?: string;
+  billingPincode?: string;
+  shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
   paymentStatus: SalesPaymentStatus;
   dispatchStatus: SalesDispatchStatus;
   orderStatus: SalesOrderStatus;
@@ -778,6 +806,14 @@ export interface SalesInvoice {
   grandTotal: number;
   paidAmount: number;
   outstandingAmount: number;
+  billingAddress?: string;
+  billingCity?: string;
+  billingState?: string;
+  billingPincode?: string;
+  shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPincode?: string;
   paymentStatus:
     | 'Unpaid'
     | 'Partially Paid'
@@ -808,8 +844,6 @@ export interface SalesInvoice {
   status: 'Active' | 'Cancelled' | 'Void';
   termsAndConditions?: string;
   notes?: string;
-  billingAddress?: string;
-  shippingAddress?: string;
   dueDate?: string;
   salesperson?: string;
   createdAt?: string;

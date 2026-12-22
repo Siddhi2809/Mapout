@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     try {
@@ -467,6 +469,61 @@ export async function PUT(request: Request) {
         });
       } catch (qErr) {
         // ignore if quotation table not present
+      }
+    }
+
+    // 5b. Sync productionStatus to linked SalesInvoice when Sales Order status / production status changes
+    const productionStageStatuses = [
+      'Sent to Production',
+      'In Production',
+      'Production Completed',
+      'Packing',
+      'Packed',
+      'Ready for Dispatch',
+      'Dispatched',
+      'Completed',
+      'Delivered',
+    ];
+    const effectiveInvoiceProdStatus =
+      dispatchStatus === 'DISPATCHED' || dispatchStatus === 'Dispatched'
+        ? 'Dispatched'
+        : orderStatus && ['Dispatched', 'Completed', 'Delivered', 'Ready for Dispatch'].includes(orderStatus)
+        ? orderStatus
+        : dispatchStatus === 'Ready to Dispatch'
+        ? 'Ready for Dispatch'
+        : productionStatus ||
+          (orderStatus === 'Sent to Product'
+            ? 'Sent to Production'
+            : orderStatus && productionStageStatuses.includes(orderStatus)
+            ? orderStatus
+            : undefined);
+
+    if (effectiveInvoiceProdStatus && targetOrder) {
+      try {
+        const matchClauses: string[] = [];
+        const matchParams: any[] = [effectiveInvoiceProdStatus];
+        const addMatch = (col: string, val: any) => {
+          if (val !== undefined && val !== null) {
+            const s = String(val).trim();
+            if (s !== '' && s !== 'N/A') {
+              matchParams.push(s);
+              matchClauses.push(`"${col}" = $${matchParams.length}`);
+            }
+          }
+        };
+        addMatch('salesOrderId', targetOrder.id);
+        addMatch('salesOrderNumber', targetOrder.orderNumber);
+        addMatch('invoiceNumber', targetOrder.invoiceNumber);
+        addMatch('quotationId', targetOrder.quotationId);
+        addMatch('quotationNumber', targetOrder.quotationNumber);
+        if (matchClauses.length > 0) {
+          await prisma.$executeRawUnsafe(
+            `UPDATE "SalesInvoice" SET "productionStatus" = $1 WHERE ${matchClauses.join(' OR ')}`,
+            ...matchParams
+          );
+        }
+      } catch {
+        // ignore if SalesInvoice table/column not present
       }
     }
 

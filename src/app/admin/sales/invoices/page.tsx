@@ -243,14 +243,14 @@ export default function AdminInvoicesPage() {
           cust?.name ||
           selectedInvoice.customerName ||
           'NA';
-        const consigneeAddress =
-          cust?.shippingAddress ||
-          cust?.address ||
-          selectedInvoice.billingAddress ||
-          'NA';
-        const consigneeCity = cust?.city || 'NA';
-        const consigneePincode = cust?.pincode || 'NA';
-        const consigneeState = cust?.state || 'NA';
+        const buyerAddress = selectedInvoice.billingAddress || cust?.address || 'NA';
+        const buyerCity: string = selectedInvoice.billingCity?.trim() || '';
+        const buyerPincode: string = selectedInvoice.billingPincode?.trim() || '';
+        const buyerState: string = selectedInvoice.billingState?.trim() || '';
+        const consigneeAddress = selectedInvoice.shippingAddress || buyerAddress;
+        const consigneeCity: string = selectedInvoice.shippingCity?.trim() || buyerCity;
+        const consigneePincode: string = selectedInvoice.shippingPincode?.trim() || buyerPincode;
+        const consigneeState: string = selectedInvoice.shippingState?.trim() || buyerState;
         const consigneeGstin =
           selectedInvoice.gstNumber?.trim() ||
           cust?.gstin?.trim() ||
@@ -268,14 +268,20 @@ export default function AdminInvoicesPage() {
           consigneeStateCode = INDIAN_STATE_CODES[consigneeState.toUpperCase().trim()] || 'NA';
         }
 
+        let buyerStateCode = 'NA';
+        if (
+          consigneeGstin !== 'NA' &&
+          consigneeGstin.length >= 2 &&
+          !isNaN(Number(consigneeGstin.slice(0, 2)))
+        ) {
+          buyerStateCode = consigneeGstin.slice(0, 2);
+        } else if (buyerState && buyerState !== 'NA') {
+          buyerStateCode = INDIAN_STATE_CODES[buyerState.toUpperCase().trim()] || 'NA';
+        }
+
         const buyerName = consigneeName;
-        const buyerAddress = consigneeAddress;
-        const buyerCity = consigneeCity;
-        const buyerPincode = consigneePincode;
-        const buyerState = consigneeState;
         const buyerGstin = consigneeGstin;
-        const buyerStateCode = consigneeStateCode;
-        const placeOfSupply = buyerState;
+        const placeOfSupply = consigneeState;
 
         const isInterstate = consigneeStateCode !== '27';
 
@@ -352,7 +358,7 @@ export default function AdminInvoicesPage() {
           (selectedInvoice as any).paymentTerms || cust?.paymentTerms || '100 % Advance';
         const quotationNumber = selectedInvoice.quotationNumber || '';
         const buyersOrderNo = selectedInvoice.salesOrderNumber || '';
-        const destination = `${consigneeCity} ${consigneeState}`;
+        const destination = [consigneeCity, consigneeState].filter(Boolean).join(' ') || 'NA';
 
         const remarksStr =
           selectedInvoice.serialNumber || (selectedInvoice as any).batchNumber
@@ -418,15 +424,19 @@ export default function AdminInvoicesPage() {
                         <div className="text-[10px] text-slate-700 font-medium">Consignee (Ship to)</div>
                         <div className="font-bold text-[11px]">{consigneeName}</div>
                         <div>{consigneeAddress}</div>
-                        <div>{consigneeCity} - {consigneePincode}</div>
-                        <div>{consigneeState}</div>
+                        {(consigneeCity || consigneePincode) && (
+                          <div>{[consigneeCity, consigneePincode].filter(Boolean).join(' - ')}</div>
+                        )}
+                        {consigneeState && <div>{consigneeState}</div>}
                         <div className="flex">
                           <span className="w-24">GSTIN/UIN</span>
                           <span>: {consigneeGstin}</span>
                         </div>
                         <div className="flex">
                           <span className="w-24">State Name</span>
-                          <span>: {consigneeState}, Code : {consigneeStateCode}</span>
+                          <span>
+                            : {consigneeState || consigneeStateCode !== 'NA' ? `${consigneeState || 'NA'}, Code : ${consigneeStateCode}` : 'NA'}
+                          </span>
                         </div>
                       </div>
 
@@ -435,19 +445,23 @@ export default function AdminInvoicesPage() {
                         <div className="text-[10px] text-slate-700 font-medium">Buyer (Bill to)</div>
                         <div className="font-bold text-[11px]">{buyerName}</div>
                         <div>{buyerAddress}</div>
-                        <div>{buyerCity} - {buyerPincode}</div>
-                        <div>{buyerState}</div>
+                        {(buyerCity || buyerPincode) && (
+                          <div>{[buyerCity, buyerPincode].filter(Boolean).join(' - ')}</div>
+                        )}
+                        {buyerState && <div>{buyerState}</div>}
                         <div className="flex">
                           <span className="w-24">GSTIN/UIN</span>
                           <span>: {buyerGstin}</span>
                         </div>
                         <div className="flex">
                           <span className="w-24">State Name</span>
-                          <span>: {buyerState}, Code : {buyerStateCode}</span>
+                          <span>
+                            : {buyerState || buyerStateCode !== 'NA' ? `${buyerState || 'NA'}, Code : ${buyerStateCode}` : 'NA'}
+                          </span>
                         </div>
                         <div className="flex">
                           <span className="w-24">Place of Supply</span>
-                          <span>: {placeOfSupply}</span>
+                          <span>: {placeOfSupply || 'NA'}</span>
                         </div>
                       </div>
                     </div>

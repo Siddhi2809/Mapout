@@ -77,7 +77,25 @@ async function ensureQuotationTables() {
       ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "shippingAddress" TEXT;
     `);
     await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "shippingCity" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "shippingState" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "shippingPincode" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
       ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "billingAddress" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "billingCity" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "billingState" TEXT;
+    `);
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "billingPincode" TEXT;
     `);
     await prisma.$executeRawUnsafe(`
       ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "customerGst" TEXT;
@@ -281,14 +299,19 @@ export async function POST(request: Request) {
         "id", "quotationNumber", "customerId", "customerName", "quotationDate",
         "validUntil", "status", "subtotal", "discountAmount", "taxAmount",
         "totalAmount", "warrantyPeriod", "paymentMode", "termsAndConditions", "notes", "salesperson", "salesOrderId",
-        "orderNumber", "freightCharges", "adjustment", "contactPerson", "shippingAddress", "billingAddress", "customerGst", "customerPhone", "deliveryTerms", "warrantyTerms", "signatory", "createdAt", "updatedAt"
+        "orderNumber", "freightCharges", "adjustment", "contactPerson",
+        "shippingAddress", "shippingCity", "shippingState", "shippingPincode",
+        "billingAddress", "billingCity", "billingState", "billingPincode",
+        "customerGst", "customerPhone", "deliveryTerms", "warrantyTerms", "signatory", "createdAt", "updatedAt"
       ) VALUES (
         $1, $2, $3, $4, $5,
         $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16,
-        $17, $18, $19, $20, $21, $22,
-        $23, $24, $25, $26, $27, $28,
-        $29::timestamp, $30::timestamp
+        $17, $18, $19, $20, $21,
+        $22, $23, $24, $25,
+        $26, $27, $28, $29,
+        $30, $31, $32, $33, $34,
+        $35::timestamp, $36::timestamp
       )
       ON CONFLICT ("quotationNumber") DO UPDATE SET
         "customerId" = EXCLUDED."customerId",
@@ -311,7 +334,13 @@ export async function POST(request: Request) {
         "adjustment" = EXCLUDED."adjustment",
         "contactPerson" = EXCLUDED."contactPerson",
         "shippingAddress" = EXCLUDED."shippingAddress",
+        "shippingCity" = EXCLUDED."shippingCity",
+        "shippingState" = EXCLUDED."shippingState",
+        "shippingPincode" = EXCLUDED."shippingPincode",
         "billingAddress" = EXCLUDED."billingAddress",
+        "billingCity" = EXCLUDED."billingCity",
+        "billingState" = EXCLUDED."billingState",
+        "billingPincode" = EXCLUDED."billingPincode",
         "customerGst" = EXCLUDED."customerGst",
         "customerPhone" = EXCLUDED."customerPhone",
         "deliveryTerms" = EXCLUDED."deliveryTerms",
@@ -340,7 +369,13 @@ export async function POST(request: Request) {
       parseFloat(body.adjustment || 0),
       body.contactPerson || null,
       body.shippingAddress || null,
+      body.shippingCity || null,
+      body.shippingState || null,
+      body.shippingPincode || null,
       body.billingAddress || null,
+      body.billingCity || null,
+      body.billingState || null,
+      body.billingPincode || null,
       body.customerGst || null,
       body.customerPhone || null,
       body.deliveryTerms || null,
@@ -425,7 +460,24 @@ export async function PUT(request: Request) {
   try {
     await ensureQuotationTables();
     const body = await request.json();
-    const { id, status, salesOrderId, orderNumber, notes, termsAndConditions, warrantyPeriod, paymentMode } = body;
+    const {
+      id,
+      status,
+      salesOrderId,
+      orderNumber,
+      notes,
+      termsAndConditions,
+      warrantyPeriod,
+      paymentMode,
+      billingAddress,
+      billingCity,
+      billingState,
+      billingPincode,
+      shippingAddress,
+      shippingCity,
+      shippingState,
+      shippingPincode,
+    } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, message: 'Missing quotation ID' }, { status: 400 });
@@ -442,7 +494,15 @@ export async function PUT(request: Request) {
            "termsAndConditions" = COALESCE($6, "termsAndConditions"),
            "warrantyPeriod" = COALESCE($7, "warrantyPeriod"),
            "paymentMode" = COALESCE($8, "paymentMode"),
-           "updatedAt" = $9::timestamp
+           "billingAddress" = COALESCE($9, "billingAddress"),
+           "billingCity" = COALESCE($10, "billingCity"),
+           "billingState" = COALESCE($11, "billingState"),
+           "billingPincode" = COALESCE($12, "billingPincode"),
+           "shippingAddress" = COALESCE($13, "shippingAddress"),
+           "shippingCity" = COALESCE($14, "shippingCity"),
+           "shippingState" = COALESCE($15, "shippingState"),
+           "shippingPincode" = COALESCE($16, "shippingPincode"),
+           "updatedAt" = $17::timestamp
        WHERE "id" = $1`,
       id,
       status || null,
@@ -452,6 +512,14 @@ export async function PUT(request: Request) {
       termsAndConditions || null,
       warrantyPeriod || null,
       paymentMode || null,
+      billingAddress !== undefined ? billingAddress : null,
+      billingCity !== undefined ? billingCity : null,
+      billingState !== undefined ? billingState : null,
+      billingPincode !== undefined ? billingPincode : null,
+      shippingAddress !== undefined ? shippingAddress : null,
+      shippingCity !== undefined ? shippingCity : null,
+      shippingState !== undefined ? shippingState : null,
+      shippingPincode !== undefined ? shippingPincode : null,
       now
     );
 
