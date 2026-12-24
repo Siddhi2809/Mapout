@@ -107,10 +107,45 @@ export default function CODOrdersPage() {
 
   // ALL COD Orders & Quotations combined
   const allCodOrders = useMemo<CodRecord[]>(() => {
-    // 1. Direct SalesOrders with COD
+    // 1. Direct SalesOrders with COD (merge live payments from customerPayments / linked invoice)
     const listFromSO: CodRecord[] = salesOrders
       .filter(isCODOrder)
-      .map((so) => ({ ...so, isQuotationOnly: false }));
+      .map((so) => {
+        const linkedInv = invoices.find(
+          (inv) =>
+            inv.salesOrderId === so.id ||
+            (so.invoiceId && inv.id === so.invoiceId) ||
+            (so.invoiceNumber && inv.invoiceNumber === so.invoiceNumber) ||
+            (so.quotationId && inv.quotationId === so.quotationId) ||
+            (so.quotationNumber && inv.quotationNumber === so.quotationNumber)
+        );
+        const paidFromPayments = (customerPayments || [])
+          .filter(
+            (p: any) =>
+              p.invoiceId === so.id ||
+              p.invoiceNumber === so.orderNumber ||
+              (linkedInv && (p.invoiceId === linkedInv.id || p.invoiceNumber === linkedInv.invoiceNumber))
+          )
+          .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
+        const effectivePaid = Math.max(
+          Number(so.amountPaid || 0),
+          Number(linkedInv?.paidAmount || 0),
+          paidFromPayments
+        );
+        const total = Number(so.grandTotal || so.totalAmount || 0);
+        const isPaid =
+          so.paymentStatus === 'PAID' ||
+          linkedInv?.paymentStatus === 'Paid' ||
+          linkedInv?.paymentStatus === 'PAID' ||
+          linkedInv?.paymentStatus === 'Payment Completed' ||
+          (effectivePaid >= total && total > 0);
+        return {
+          ...so,
+          amountPaid: isPaid ? Math.max(effectivePaid, total) : effectivePaid,
+          paymentStatus: isPaid ? 'PAID' : effectivePaid > 0 ? 'PARTIAL' : so.paymentStatus,
+          isQuotationOnly: false,
+        };
+      });
 
     // 2. Quotations with COD (that are not already represented by a sales order)
     const listFromQuotations: CodRecord[] = [];
@@ -140,19 +175,39 @@ export default function CODOrdersPage() {
             warrantyPeriod: item.warrantyPeriod || q.warrantyPeriod || '1 Year',
           }));
 
-          const paidForQuote = (customerPayments || [])
+          const linkedInv = invoices.find(
+            (inv) =>
+              inv.quotationId === q.id ||
+              (q.quotationNumber && inv.quotationNumber === q.quotationNumber) ||
+              (q.invoiceId && inv.id === q.invoiceId) ||
+              (q.invoiceNumber && inv.invoiceNumber === q.invoiceNumber)
+          );
+
+          const paidFromPayments = (customerPayments || [])
             .filter(
               (p: any) =>
                 p.invoiceId === q.id ||
-                p.invoiceNumber === q.quotationNumber
+                p.invoiceId === `cod_qt_${q.id}` ||
+                p.invoiceNumber === q.quotationNumber ||
+                (linkedInv && (p.invoiceId === linkedInv.id || p.invoiceNumber === linkedInv.invoiceNumber))
             )
             .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
+
+          const paidForQuote = Math.max(paidFromPayments, Number(linkedInv?.paidAmount || 0));
+          const totalAmount = Number(q.totalAmount || 0);
+          const isQuotePaid =
+            (paidForQuote >= totalAmount && totalAmount > 0) ||
+            linkedInv?.paymentStatus === 'Paid' ||
+            linkedInv?.paymentStatus === 'PAID' ||
+            linkedInv?.paymentStatus === 'Payment Completed';
 
           const quoteOrderObj: CodRecord = {
             id: `cod_qt_${q.id}`,
             orderNumber: q.quotationNumber,
             quotationNumber: q.quotationNumber,
             quotationId: q.id,
+            invoiceId: linkedInv?.id || q.invoiceId,
+            invoiceNumber: linkedInv?.invoiceNumber || q.invoiceNumber,
             customerId: q.customerId,
             customerName: q.customerName,
             customerNumber: q.customerNumber,
@@ -164,15 +219,14 @@ export default function CODOrdersPage() {
             discountAmount: q.discountAmount || 0,
             taxAmount: q.taxAmount || 0,
             gstAmount: q.taxAmount || 0,
-            totalAmount: q.totalAmount,
-            grandTotal: q.totalAmount,
-            amountPaid: paidForQuote,
-            paymentStatus:
-              paidForQuote >= (q.totalAmount || 0) && (q.totalAmount || 0) > 0
-                ? 'PAID'
-                : paidForQuote > 0
-                ? 'PARTIAL'
-                : 'UNPAID',
+            totalAmount,
+            grandTotal: totalAmount,
+            amountPaid: isQuotePaid ? Math.max(paidForQuote, totalAmount) : paidForQuote,
+            paymentStatus: isQuotePaid
+              ? 'PAID'
+              : paidForQuote > 0
+              ? 'PARTIAL'
+              : 'UNPAID',
             dispatchStatus: 'Pending',
             orderStatus: (q.status as any) || 'Draft',
             paymentMode: 'COD',
@@ -188,7 +242,7 @@ export default function CODOrdersPage() {
     });
 
     return [...listFromSO, ...listFromQuotations];
-  }, [salesOrders, quotations]);
+  }, [salesOrders, quotations, customerPayments, invoices]);
 
   // Available Cities for Filter
   const availableCities = useMemo(() => {
@@ -316,8 +370,14 @@ export default function CODOrdersPage() {
       (i) =>
         i.salesOrderId === collectTargetOrder.id ||
         (collectTargetOrder.invoiceNumber && i.invoiceNumber === collectTargetOrder.invoiceNumber) ||
-        (collectTargetOrder.invoiceId && i.id === collectTargetOrder.invoiceId)
+        (collectTargetOrder.invoiceId && i.id === collectTargetOrder.invoiceId) ||
+        (collectTargetOrder.quotationId && i.quotationId === collectTargetOrder.quotationId) ||
+        (collectTargetOrder.quotationNumber && i.quotationNumber === collectTargetOrder.quotationNumber)
     );
+
+    const newPaid = (collectTargetOrder.amountPaid || 0) + collectAmount;
+    const newPending = Math.max(0, (collectTargetOrder.grandTotal || 0) - newPaid);
+    const nextPaymentStatus = newPending <= 0 ? 'PAID' : 'PARTIAL';
 
     if (invoice) {
       createCustomerPaymentFull({
@@ -330,12 +390,14 @@ export default function CODOrdersPage() {
         referenceNumber: collectReference || `COD-RECEIPT-${Date.now().toString().slice(-4)}`,
         amount: collectAmount,
         notes: collectNotes || `COD Cash Collection confirmed.`,
-        status: 'Completed'
+        status: 'Completed',
       });
     } else {
       // Direct payment recording if no separate invoice record exists
       createCustomerPaymentFull({
-        invoiceId: collectTargetOrder.id,
+        invoiceId: collectTargetOrder.isQuotationOnly
+          ? collectTargetOrder.quotationId || collectTargetOrder.id
+          : collectTargetOrder.id,
         invoiceNumber: collectTargetOrder.invoiceNumber || collectTargetOrder.orderNumber,
         customerId: collectTargetOrder.customerId,
         customerName: collectTargetOrder.customerName,
@@ -344,21 +406,19 @@ export default function CODOrdersPage() {
         referenceNumber: collectReference || `COD-RECEIPT-${Date.now().toString().slice(-4)}`,
         amount: collectAmount,
         notes: collectNotes || `COD Cash Collection confirmed for Order ${collectTargetOrder.orderNumber}`,
-        status: 'Completed'
+        status: 'Completed',
       });
     }
 
-    if (!collectTargetOrder.isQuotation) {
+    if (!collectTargetOrder.isQuotationOnly) {
       try {
-        const newPaid = (collectTargetOrder.amountPaid || 0) + collectAmount;
-        const newPending = Math.max(0, (collectTargetOrder.grandTotal || 0) - newPaid);
         await fetch('/api/sales-orders', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             id: collectTargetOrder.id,
             orderNumber: collectTargetOrder.orderNumber,
-            paymentStatus: newPending <= 0 ? 'PAID' : 'PARTIAL',
+            paymentStatus: nextPaymentStatus,
             amountPaid: newPaid,
             pendingAmount: newPending,
             amountOutstanding: newPending,
@@ -369,7 +429,9 @@ export default function CODOrdersPage() {
       }
     }
 
-    showToast(`✓ Cash collection of ₹${collectAmount.toLocaleString('en-IN')} recorded for ${collectTargetOrder.orderNumber}! Payment status updated to PAID.`);
+    showToast(
+      `✓ Cash collection of ₹${collectAmount.toLocaleString('en-IN')} recorded for ${collectTargetOrder.orderNumber}! Payment status updated to ${nextPaymentStatus}.`
+    );
     setIsCollectModalOpen(false);
     setCollectTargetOrder(null);
   };
@@ -399,23 +461,6 @@ export default function CODOrdersPage() {
             <p className="text-xs text-slate-500 mt-1">
               Dedicated module showing only COD orders. Track dispatch, delivery, and cash collection reconciliation.
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/sales/quotations"
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
-            >
-              <FileCheck className="w-4 h-4 text-blue-600" />
-              <span>Create COD Quotation</span>
-            </Link>
-            <Link
-              href="/sales/orders"
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span>Create COD Sales Order</span>
-            </Link>
           </div>
         </div>
 
@@ -577,20 +622,6 @@ export default function CODOrdersPage() {
                             ? 'No orders are currently set to COD. Select "COD" when creating a quotation or sales order, and it will automatically appear in this view.'
                             : 'No orders match your selected search/date/status filters.'}
                         </p>
-                        <div className="flex items-center justify-center gap-2 pt-2">
-                          <Link
-                            href="/sales/quotations"
-                            className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition"
-                          >
-                            Create COD Quotation
-                          </Link>
-                          <Link
-                            href="/sales/orders"
-                            className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition"
-                          >
-                            Create Sales Order
-                          </Link>
-                        </div>
                       </div>
                     </td>
                   </tr>

@@ -182,6 +182,7 @@ model Lead {
   pincode               String?
   gstin                 String?
   industry              String?
+  brand                 String?
   source                String   @default("Website")
   salesperson           String?
   website               String?

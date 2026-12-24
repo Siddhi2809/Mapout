@@ -477,6 +477,7 @@ export interface Lead {
   pincode?: string;
   gstin?: string;
   industry?: string;
+  brand?: string;
   source: LeadSource;
   salesperson?: string;
   website?: string;

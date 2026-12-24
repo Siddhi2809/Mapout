@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { SALES_NAV } from '@/lib/nav';
@@ -21,6 +21,7 @@ import {
   X,
   ExternalLink,
   ChevronRight,
+  ChevronDown,
   TrendingUp,
   UserCheck,
   Building2,
@@ -76,6 +77,18 @@ export default function SalesDataPage() {
   const [selectedSalesperson, setSelectedSalesperson] = useState<string>('ALL');
   const [selectedState, setSelectedState] = useState<string>('ALL');
   const [selectedBrand, setSelectedBrand] = useState<string>('ALL');
+  const [isBrandDropdownOpen, setIsBrandDropdownOpen] = useState(false);
+  const brandDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (brandDropdownRef.current && !brandDropdownRef.current.contains(e.target as Node)) {
+        setIsBrandDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -218,12 +231,12 @@ export default function SalesDataPage() {
     return list.sort();
   }, [pipelineLeads]);
 
-  // Unique brands/requirements in pipeline (with unified brand names)
+  // Unique brand names in pipeline (only from lead.brand — never product/requirement)
   const brands = useMemo(() => {
     const list = Array.from(
       new Set(
         pipelineLeads
-          .map((l) => normalizeBrand(l.requirement || l.interestedProductName))
+          .map((l) => normalizeBrand(l.brand))
           .filter(Boolean)
       )
     ) as string[];
@@ -278,9 +291,9 @@ export default function SalesDataPage() {
         }
       }
 
-      // Brand / Requirement filter (unified brand comparison)
+      // Brand filter (brand name only — never product/requirement)
       if (selectedBrand !== 'ALL') {
-        const leadBrand = normalizeBrand(l.requirement || l.interestedProductName);
+        const leadBrand = normalizeBrand(l.brand);
         if (leadBrand !== selectedBrand) {
           return false;
         }
@@ -299,6 +312,7 @@ export default function SalesDataPage() {
           (l.email && l.email.toLowerCase().includes(q)) ||
           (l.city && l.city.toLowerCase().includes(q)) ||
           (l.state && l.state.toLowerCase().includes(q)) ||
+          (l.brand && l.brand.toLowerCase().includes(q)) ||
           (l.requirement && l.requirement.toLowerCase().includes(q)) ||
           (l.salesperson && l.salesperson.toLowerCase().includes(q));
         if (!matches) return false;
@@ -530,22 +544,62 @@ export default function SalesDataPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Brand Filter */}
-            <div className="flex items-center gap-1.5 text-sm text-gray-600">
+            {/* Brand Filter (compact scrollable dropdown) */}
+            <div className="flex items-center gap-1.5 text-sm text-gray-600 relative" ref={brandDropdownRef}>
               <Filter className="w-3.5 h-3.5 text-gray-400" />
               <span className="text-xs font-semibold">Brand:</span>
-              <select
-                value={selectedBrand}
-                onChange={(e) => setSelectedBrand(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[170px]"
-              >
-                <option value="ALL">All Brands ({brands.length})</option>
-                {brands.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsBrandDropdownOpen((prev) => !prev)}
+                  className="flex items-center justify-between gap-2 border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-gray-700 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[140px] max-w-[165px] cursor-pointer"
+                >
+                  <span className="truncate">
+                    {selectedBrand === 'ALL' ? `All Brands (${brands.length})` : selectedBrand}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform ${
+                      isBrandDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isBrandDropdownOpen && (
+                  <div className="absolute right-0 sm:left-0 mt-1 w-48 max-h-48 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg z-40 py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedBrand('ALL');
+                        setIsBrandDropdownOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50 transition cursor-pointer ${
+                        selectedBrand === 'ALL'
+                          ? 'bg-blue-50 text-blue-700 font-bold'
+                          : 'text-gray-700'
+                      }`}
+                    >
+                      All Brands ({brands.length})
+                    </button>
+                    {brands.map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => {
+                          setSelectedBrand(b);
+                          setIsBrandDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50 transition truncate cursor-pointer ${
+                          selectedBrand === b
+                            ? 'bg-blue-50 text-blue-700 font-bold'
+                            : 'text-gray-700'
+                        }`}
+                        title={b}
+                      >
+                        {b}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* State Filter */}
@@ -693,12 +747,19 @@ export default function SalesDataPage() {
                               {[lead.city, lead.state].filter(Boolean).join(', ')}
                             </div>
                           )}
-                          {lead.requirement && (
-                            <div className="text-xs text-gray-500 mt-0.5 truncate max-w-[200px]" title={lead.requirement}>
-                              Req: {normalizeBrand(lead.requirement)}
+                          {lead.brand && (
+                            <div className="mt-1">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                {normalizeBrand(lead.brand)}
+                              </span>
                             </div>
                           )}
-                          {!lead.city && !lead.state && !lead.requirement && (
+                          {lead.requirement && (
+                            <div className="text-xs text-gray-500 mt-0.5 truncate max-w-[200px]" title={lead.requirement}>
+                              Req: {lead.requirement}
+                            </div>
+                          )}
+                          {!lead.city && !lead.state && !lead.brand && !lead.requirement && (
                             <span className="text-xs text-gray-400 italic">—</span>
                           )}
                         </td>

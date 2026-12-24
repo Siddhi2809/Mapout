@@ -15,6 +15,7 @@ export interface ParsedLeadRow {
   pincode: string;
   gstin: string;
   industry: string;
+  brand: string;
   source: string;
   salesperson: string;
   website: string;
@@ -113,6 +114,7 @@ export function downloadLeadExcelTemplate() {
     'Pincode',
     'GSTIN',
     'Industry',
+    'Brand',
     'Lead Source',
     'Salesperson',
     'Website',
@@ -139,6 +141,7 @@ export function downloadLeadExcelTemplate() {
       '411019',
       '27AAAAA0000A1Z5',
       'Automotive',
+      'Ashok Leyland',
       'Website',
       'Rajesh Kumar',
       'https://abcind.com',
@@ -162,6 +165,7 @@ export function downloadLeadExcelTemplate() {
       '',
       '',
       'Transport & Logistics',
+      'Tata',
       'Referral',
       'Priya Sharma',
       '',
@@ -185,6 +189,7 @@ export function downloadLeadExcelTemplate() {
       '',
       '',
       'Manufacturing',
+      '',
       'Phone',
       'Vikram Singh',
       '',
@@ -214,6 +219,7 @@ export function downloadLeadExcelTemplate() {
     { wch: 12 }, // Pincode
     { wch: 18 }, // GSTIN
     { wch: 18 }, // Industry
+    { wch: 18 }, // Brand
     { wch: 15 }, // Lead Source
     { wch: 16 }, // Salesperson
     { wch: 22 }, // Website
@@ -380,6 +386,7 @@ export function analyzeLeadsForImport(
     pincode: 'Pincode',
     gstin: 'GSTIN',
     industry: 'Industry',
+    brand: 'Brand',
     source: 'Lead Source',
     salesperson: 'Salesperson',
     website: 'Website',
@@ -433,6 +440,7 @@ export function analyzeLeadsForImport(
     const pincode = findValue(row, ['Pincode', 'Pin Code', 'Zip', 'Postal Code', 'Zip Code']);
     const gstin = findValue(row, ['GSTIN', 'GST', 'GST Number', 'Tax ID', 'GST No']);
     const industry = findValue(row, ['Industry', 'Sector', 'Business Type', 'Domain']);
+    const brand = findValue(row, ['Brand', 'Brand Name', 'Make', 'OEM', 'Vehicle Brand']);
     const source = findValue(row, ['Lead Source', 'Source', 'Channel']) || 'Import';
     const salesperson = findValue(row, ['Salesperson', 'Sales Person', 'Assigned User', 'Assigned To', 'Sales Rep', 'Owner']);
     const website = findValue(row, ['Website', 'URL', 'Web', 'Domain Name']);
@@ -479,6 +487,7 @@ export function analyzeLeadsForImport(
       pincode,
       gstin,
       industry,
+      brand,
       source,
       salesperson,
       website,
@@ -588,6 +597,7 @@ export function analyzeLeadsForImport(
       pincode,
       gstin,
       industry,
+      brand,
       source,
       salesperson,
       website,
@@ -681,9 +691,10 @@ export function exportLeadsToExcel(leads: Lead[], filename = 'Leads_Export.xlsx'
     'Office Address',
     'GSTIN',
     'Industry',
+    'Brand',
     'Source',
     'Salesperson',
-    'Brand / Requirement',
+    'Requirement',
     'Interested Product',
     'Expected Value',
     'Status',
@@ -707,6 +718,7 @@ export function exportLeadsToExcel(leads: Lead[], filename = 'Leads_Export.xlsx'
     l.address || '',
     l.gstin || '',
     l.industry || '',
+    l.brand || '',
     l.source || '',
     l.salesperson || l.assignedUser || '',
     l.requirement || '',
@@ -736,9 +748,10 @@ export function exportLeadsToExcel(leads: Lead[], filename = 'Leads_Export.xlsx'
     { wch: 30 }, // Office Address
     { wch: 16 }, // GSTIN
     { wch: 18 }, // Industry
+    { wch: 18 }, // Brand
     { wch: 14 }, // Source
     { wch: 18 }, // Salesperson
-    { wch: 25 }, // Brand / Requirement
+    { wch: 25 }, // Requirement
     { wch: 22 }, // Interested Product
     { wch: 14 }, // Expected Value
     { wch: 15 }, // Status

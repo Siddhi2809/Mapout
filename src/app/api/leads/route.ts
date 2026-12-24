@@ -3,8 +3,22 @@ import { prisma } from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
 
+export const dynamic = 'force-dynamic';
+
+let isLeadBrandColumnReady = false;
+async function ensureLeadBrandColumn() {
+  if (isLeadBrandColumnReady) return;
+  try {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "brand" TEXT;`);
+    isLeadBrandColumnReady = true;
+  } catch {
+    // Non-fatal if column already exists or DB user cannot ALTER
+  }
+}
+
 export async function GET(request: Request) {
   try {
+    await ensureLeadBrandColumn();
     const { searchParams } = new URL(request.url);
     const shouldReset = searchParams.get('reset') === 'true';
     const pageParam = searchParams.get('page');
@@ -30,14 +44,15 @@ export async function GET(request: Request) {
       const limit = Math.max(1, Math.min(200, parseInt(limitParam || '50', 10)));
       const skip = (page - 1) * limit;
 
-      const [leads, totalCount] = await Promise.all([
-        prisma.lead.findMany({
-          skip,
-          take: limit,
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.lead.count(),
+      const [leads, totalCountRows] = await Promise.all([
+        prisma.$queryRawUnsafe(
+          `SELECT * FROM "Lead" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2`,
+          limit,
+          skip
+        ) as Promise<any[]>,
+        prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS count FROM "Lead"`) as Promise<any[]>,
       ]);
+      const totalCount = Number(totalCountRows?.[0]?.count || 0);
 
       return NextResponse.json({
         success: true,
@@ -52,10 +67,9 @@ export async function GET(request: Request) {
     }
 
     // Default fast load: If no pagination query, return recent leads up to 500 for lightning speed
-    const leads = await prisma.lead.findMany({
-      take: 500,
-      orderBy: { createdAt: 'desc' },
-    });
+    const leads: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "Lead" ORDER BY "createdAt" DESC LIMIT 500`
+    );
     return NextResponse.json({ success: true, data: leads });
   } catch (error: any) {
     try {
@@ -74,6 +88,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    await ensureLeadBrandColumn();
     const body = await request.json();
     const randomSuffix = Math.random().toString(36).substring(2, 7);
     let leadNumber =
@@ -122,7 +137,13 @@ export async function POST(request: Request) {
         convertedCustomerId: body.convertedCustomerId || null,
       },
     });
-    return NextResponse.json({ success: true, data: newLead }, { status: 201 });
+    const brandVal = body.brand !== undefined && body.brand !== null ? String(body.brand).trim() : null;
+    if (brandVal !== null) {
+      await prisma
+        .$executeRawUnsafe(`UPDATE "Lead" SET "brand" = $1 WHERE id = $2`, brandVal, newLead.id)
+        .catch(() => null);
+    }
+    return NextResponse.json({ success: true, data: { ...newLead, brand: brandVal } }, { status: 201 });
   } catch (error: any) {
     console.error('Lead POST error:', error);
     return NextResponse.json(
@@ -134,6 +155,7 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
+    await ensureLeadBrandColumn();
     const body = await request.json();
     const id = body.id;
     const leadNumber = body.leadNumber;
@@ -146,7 +168,7 @@ export async function PUT(request: Request) {
     const cleanData: any = {};
     const textFields = [
       'leadName', 'companyName', 'contactPerson', 'mobile', 'alternateMobile',
-      'email', 'address', 'city', 'state', 'pincode', 'gstin', 'industry',
+      'email', 'address', 'city', 'state', 'pincode', 'gstin', 'industry', 'brand',
       'source', 'salesperson', 'website', 'requirement', 'interestedProductId',
       'interestedProductName', 'assignedUser', 'status', 'contactDate', 'contactTime', 'nextFollowUpDate',
       'notes', 'importId', 'convertedCustomerId'

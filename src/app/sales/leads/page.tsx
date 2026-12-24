@@ -59,6 +59,7 @@ const KEY_PROFILE_FIELDS: { key: keyof Lead; label: string; placeholder: string;
   { key: 'address', label: 'Office Address', placeholder: 'e.g. 102 Business Hub, Main Road' },
   { key: 'gstin', label: 'GSTIN', placeholder: 'e.g. 27ABCDE1234F1Z5' },
   { key: 'industry', label: 'Industry', placeholder: 'e.g. Manufacturing / Automotive' },
+  { key: 'brand', label: 'Brand', placeholder: 'e.g. Ashok Leyland' },
   { key: 'website', label: 'Website', placeholder: 'e.g. www.abc.com' },
   { key: 'requirement', label: 'Requirement', placeholder: 'e.g. OBD GPS Trackers & Software' },
   { key: 'salesperson', label: 'Salesperson', placeholder: 'e.g. Rajesh Kumar' },
@@ -174,6 +175,7 @@ export default function LeadsPage() {
   const [formPincode, setFormPincode] = useState('');
   const [formGstin, setFormGstin] = useState('');
   const [formIndustry, setFormIndustry] = useState('');
+  const [formBrand, setFormBrand] = useState('');
   const [formSource, setFormSource] = useState<LeadSource>('Website');
   const [formSalesperson, setFormSalesperson] = useState('Rajesh Kumar');
   const [formWebsite, setFormWebsite] = useState('');
@@ -308,6 +310,7 @@ export default function LeadsPage() {
     setFormPincode('');
     setFormGstin('');
     setFormIndustry('');
+    setFormBrand('');
     setFormSource('Website');
     const defaultUser =
       scopedSalesperson ||
@@ -340,6 +343,7 @@ export default function LeadsPage() {
     setFormPincode(l.pincode || '');
     setFormGstin(l.gstin || '');
     setFormIndustry(l.industry || '');
+    setFormBrand(l.brand || '');
     setFormSource(l.source || 'Website');
     setFormSalesperson(l.salesperson || l.assignedUser || 'Rajesh Kumar');
     setFormWebsite(l.website || '');
@@ -407,6 +411,7 @@ export default function LeadsPage() {
       pincode: formPincode.trim(),
       gstin: formGstin.trim(),
       industry: formIndustry.trim(),
+      brand: formBrand.trim(),
       source: formSource,
       salesperson: formSalesperson.trim(),
       website: formWebsite.trim(),
@@ -2226,6 +2231,16 @@ export default function LeadsPage() {
                         value={formIndustry}
                         onChange={(e) => setFormIndustry(e.target.value)}
                         placeholder="e.g. Logistics & Fleet"
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Brand</label>
+                      <input
+                        type="text"
+                        value={formBrand}
+                        onChange={(e) => setFormBrand(e.target.value)}
+                        placeholder="e.g. Ashok Leyland, Tata, Bosch"
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
                       />
                     </div>

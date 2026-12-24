@@ -1857,6 +1857,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           pincode: (row.pincode || '').trim(),
           gstin: (row.gstin || '').trim(),
           industry: (row.industry || '').trim(),
+          brand: (row.brand || '').trim(),
           source: (row.source || 'Website') as LeadSource,
           salesperson: (row.salesperson || options.importedBy || 'Sales Person').trim(),
           website: (row.website || '').trim(),
