@@ -4014,7 +4014,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Find any existing payment for this invoice to update or create a new one
     const existingPayment = customerPayments.find(
-      (p) => p.invoiceId === invoice.id
+      (p) => p.invoiceId === invoice.id || (invoice.invoiceNumber && p.invoiceNumber === invoice.invoiceNumber)
     );
 
     const newId = `cpay-${Date.now().toString().slice(-4)}`;
@@ -4102,7 +4102,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setInvoices((prev) => prev.map((i) => (i.id === invoice.id ? updatedInvoice : i)));
 
     try {
-      await fetch('/api/invoices', {
+      const invRes = await fetch('/api/invoices', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -4117,8 +4117,41 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           paymentProofUploadedDate: timestamp,
         }),
       });
-    } catch (e) {
+      if (!invRes.ok) {
+        const errBody = await invRes.json().catch(() => null);
+        // Revert optimistic update and report real error (e.g. HTTP 413 Payload Too Large)
+        setInvoices((prev) => prev.map((i) => (i.id === invoice.id ? invoice : i)));
+        return {
+          success: false,
+          message:
+            invRes.status === 413
+              ? 'Payment proof file is too large to save. Please upload a smaller image or PDF (under 3 MB).'
+              : errBody?.message || `Failed to save payment proof to database (HTTP ${invRes.status}).`,
+        };
+      }
+      const invJson = await invRes.json().catch(() => null);
+      if (invJson?.success && invJson.data?.id) {
+        setInvoices((prev) =>
+          prev.map((i) =>
+            i.id === invoice.id
+              ? {
+                  ...i,
+                  ...invJson.data,
+                  paymentProofFiles:
+                    Array.isArray(invJson.data.paymentProofFiles) && invJson.data.paymentProofFiles.length > 0
+                      ? invJson.data.paymentProofFiles
+                      : data.proofFiles,
+                }
+              : i
+          )
+        );
+      }
+    } catch (e: any) {
       console.warn('Sync invoice error:', e);
+      return {
+        success: false,
+        message: e?.message || 'Network error while saving payment proof to database.',
+      };
     }
 
     // Update linked Sales Order payment status to PAID with zero balance

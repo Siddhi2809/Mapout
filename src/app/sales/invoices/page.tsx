@@ -105,6 +105,7 @@ export default function InvoicesPage() {
     salesOrders,
     quotations,
     customers,
+    customerPayments,
     createInvoiceFromSO,
     sendInvoiceToProduction,
     updateInvoiceStatus,
@@ -283,6 +284,30 @@ export default function InvoicesPage() {
     'Completed',
     'Delivered',
   ];
+
+  // Merge payment proof files & payment status from both SalesInvoice and CustomerPayment records
+  const getInvoiceProofFiles = (inv: SalesInvoice): string[] => {
+    const direct = Array.isArray(inv.paymentProofFiles) ? inv.paymentProofFiles : [];
+    const fromPayments = (customerPayments || [])
+      .filter(
+        (p) =>
+          (p.invoiceId && p.invoiceId === inv.id) ||
+          (inv.invoiceNumber && p.invoiceNumber === inv.invoiceNumber)
+      )
+      .flatMap((p) => (Array.isArray(p.proofFiles) ? p.proofFiles : []));
+    return Array.from(new Set([...direct, ...fromPayments]));
+  };
+
+  const hasInvoicePaymentRecordPaid = (inv: SalesInvoice): boolean => {
+    return (customerPayments || []).some(
+      (p) =>
+        ((p.invoiceId && p.invoiceId === inv.id) ||
+          (inv.invoiceNumber && p.invoiceNumber === inv.invoiceNumber)) &&
+        ['Paid', 'Completed', 'Payment Completed', 'Payment Verified', 'Payment Proof Uploaded'].includes(
+          p.status as string
+        )
+    );
+  };
 
   // Find linked SalesOrder for an invoice to get live production status & images
   const getLinkedOrder = (inv: SalesInvoice) => {
@@ -506,25 +531,71 @@ export default function InvoicesPage() {
     const files = e.target.files;
     if (!files) return;
     Array.from(files).forEach((file) => {
-      const isAllowed =
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      const isImage =
         file.type === 'image/jpeg' ||
         file.type === 'image/png' ||
         file.type === 'image/jpg' ||
-        file.type === 'application/pdf' ||
-        file.name.match(/\.(jpg|jpeg|png|pdf)$/i);
-      if (!isAllowed) {
+        Boolean(file.name.match(/\.(jpg|jpeg|png)$/i));
+      if (!isPdf && !isImage) {
         showToast('error', `File ${file.name} is not allowed. Only JPG, JPEG, PNG, and PDF files are accepted.`);
         return;
       }
+      if (isPdf) {
+        if (file.size > 3 * 1024 * 1024) {
+          showToast('error', `PDF "${file.name}" is larger than 3 MB. Please upload a smaller file.`);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            setProofFiles((prev) => [
+              ...prev,
+              { name: file.name, url: reader.result as string, type: 'application/pdf', size: file.size },
+            ]);
+          }
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      // Compress images via canvas so phone screenshots stay well under Vercel's 4.5 MB limit
       const reader = new FileReader();
       reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          const type = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+        if (typeof reader.result !== 'string') return;
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1400;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setProofFiles((prev) => [
+              ...prev,
+              { name: file.name, url: reader.result as string, type: file.type || 'image/jpeg', size: file.size },
+            ]);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedUrl = canvas.toDataURL('image/jpeg', 0.75);
           setProofFiles((prev) => [
             ...prev,
-            { name: file.name, url: reader.result as string, type, size: file.size },
+            { name: file.name, url: compressedUrl, type: 'image/jpeg', size: compressedUrl.length },
           ]);
-        }
+        };
+        img.onerror = () => {
+          setProofFiles((prev) => [
+            ...prev,
+            { name: file.name, url: reader.result as string, type: file.type || 'image/png', size: file.size },
+          ]);
+        };
+        img.src = reader.result;
       };
       reader.readAsDataURL(file);
     });
@@ -629,7 +700,8 @@ export default function InvoicesPage() {
       inv.paymentStatus === 'Payment Verified' ||
       inv.paymentStatus === 'Payment Completed' ||
       inv.invoiceStatus === 'Payment Completed' ||
-      (Array.isArray(inv.paymentProofFiles) && inv.paymentProofFiles.length > 0);
+      hasInvoicePaymentRecordPaid(inv) ||
+      getInvoiceProofFiles(inv).length > 0;
 
     if (!isEligible) {
       showToast(
@@ -965,17 +1037,19 @@ export default function InvoicesPage() {
                 {filteredInvoices.map((inv) => {
                   const linkedOrder = getLinkedOrder(inv);
                   // Production eligibility: Unlocked when Payment Proof is Uploaded, Verified, or Completed
+                  const proofList = getInvoiceProofFiles(inv);
                   const isPaymentCompleted =
                     inv.paymentStatus === 'Payment Completed' ||
                     inv.paymentStatus === 'Paid' ||
                     inv.paymentStatus === 'PAID' ||
-                    inv.invoiceStatus === 'Payment Completed';
+                    inv.invoiceStatus === 'Payment Completed' ||
+                    hasInvoicePaymentRecordPaid(inv);
 
                   const hasProofOrPaid =
                     isPaymentCompleted ||
                     inv.paymentStatus === 'Payment Proof Uploaded' ||
                     inv.paymentStatus === 'Payment Verified' ||
-                    (Array.isArray(inv.paymentProofFiles) && inv.paymentProofFiles.length > 0);
+                    proofList.length > 0;
 
                   const prodStatus = getEffectiveProductionStatus(inv, linkedOrder);
 
@@ -1018,7 +1092,7 @@ export default function InvoicesPage() {
                           >
                             {hasProofOrPaid ? 'Paid' : (inv.paymentStatus || 'Pending')}
                           </span>
-                          {inv.paymentProofFiles && inv.paymentProofFiles.length > 0 && (
+                          {proofList.length > 0 && (
                             <div className="flex items-center justify-center gap-1 text-[8.5px] text-emerald-700 font-bold whitespace-nowrap">
                               <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
                               <span>Proof Attached</span>
@@ -1078,9 +1152,7 @@ export default function InvoicesPage() {
                           </button>
 
                           {/* Quick Download / Print PDF (only after payment proof is uploaded) */}
-                          {((inv.paymentProofFiles && inv.paymentProofFiles.length > 0) ||
-                            inv.paymentStatus === 'Paid' ||
-                            inv.paymentStatus === 'PAID') && (
+                          {(proofList.length > 0 || hasProofOrPaid) && (
                             <button
                               type="button"
                               onClick={() => handleQuickDownloadPdf(inv)}
@@ -1338,18 +1410,26 @@ export default function InvoicesPage() {
 
         {/* PRINTABLE GST INVOICE MODAL + PRODUCTION TRACKING */}
         {isViewModalOpen && selectedInvoice && (() => {
-          const linkedOrder = getLinkedOrder(selectedInvoice);
+          const liveSelectedInvoice =
+            invoices.find(
+              (i) =>
+                i.id === selectedInvoice.id ||
+                (selectedInvoice.invoiceNumber && i.invoiceNumber === selectedInvoice.invoiceNumber)
+            ) || selectedInvoice;
+          const modalProofFiles = getInvoiceProofFiles(liveSelectedInvoice);
+          const linkedOrder = getLinkedOrder(liveSelectedInvoice);
           const isPaymentCompleted =
-            selectedInvoice.paymentStatus === 'Payment Completed' ||
-            selectedInvoice.paymentStatus === 'Paid' ||
-            selectedInvoice.paymentStatus === 'PAID' ||
-            selectedInvoice.invoiceStatus === 'Payment Completed';
+            liveSelectedInvoice.paymentStatus === 'Payment Completed' ||
+            liveSelectedInvoice.paymentStatus === 'Paid' ||
+            liveSelectedInvoice.paymentStatus === 'PAID' ||
+            liveSelectedInvoice.invoiceStatus === 'Payment Completed' ||
+            hasInvoicePaymentRecordPaid(liveSelectedInvoice);
 
           const hasProofOrPaid =
             isPaymentCompleted ||
-            selectedInvoice.paymentStatus === 'Payment Proof Uploaded' ||
-            selectedInvoice.paymentStatus === 'Payment Verified' ||
-            (Array.isArray(selectedInvoice.paymentProofFiles) && selectedInvoice.paymentProofFiles.length > 0);
+            liveSelectedInvoice.paymentStatus === 'Payment Proof Uploaded' ||
+            liveSelectedInvoice.paymentStatus === 'Payment Verified' ||
+            modalProofFiles.length > 0;
 
           const prodStatus = getEffectiveProductionStatus(selectedInvoice, linkedOrder);
 
@@ -1671,7 +1751,7 @@ export default function InvoicesPage() {
                       }`}
                     >
                       <CreditCard className="w-3.5 h-3.5" />
-                      <span>Payment Proof ({selectedInvoice.paymentProofFiles?.length || 0})</span>
+                      <span>Payment Proof ({modalProofFiles.length})</span>
                     </button>
                     {isSentToProd && (
                       <button
@@ -2263,12 +2343,12 @@ export default function InvoicesPage() {
                       <div>
                         <div className="text-[11px] font-bold text-slate-700 mb-2 flex items-center gap-1.5">
                           <Paperclip className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Attached Payment Proof Documents ({selectedInvoice.paymentProofFiles?.length || 0})</span>
+                          <span>Attached Payment Proof Documents ({modalProofFiles.length})</span>
                         </div>
 
-                        {selectedInvoice.paymentProofFiles && selectedInvoice.paymentProofFiles.length > 0 ? (
+                        {modalProofFiles.length > 0 ? (
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            {selectedInvoice.paymentProofFiles.map((item, idx) => {
+                            {modalProofFiles.map((item, idx) => {
                               const parsed = parseProofFile(item);
                               const isPdf = parsed.type === 'application/pdf' || parsed.url.includes('application/pdf') || parsed.name.toLowerCase().endsWith('.pdf');
 

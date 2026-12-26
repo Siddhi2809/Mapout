@@ -273,7 +273,34 @@ export async function PUT(request: Request) {
       }
     } catch {}
 
-    return NextResponse.json({ success: true, data: updated });
+    // Re-read raw row so extended columns (paymentProofFiles, invoiceStatus, productionStatus, addresses) are returned
+    let fullRow: any = updated;
+    try {
+      const rows: any[] = await prisma.$queryRawUnsafe(`SELECT * FROM "SalesInvoice" WHERE id = $1`, existing.id);
+      if (rows?.[0]) {
+        const raw = rows[0];
+        let parsedProofFiles: string[] = [];
+        if (raw.paymentProofFiles) {
+          try {
+            parsedProofFiles = typeof raw.paymentProofFiles === 'string' ? JSON.parse(raw.paymentProofFiles) : raw.paymentProofFiles;
+          } catch {
+            parsedProofFiles = [raw.paymentProofFiles];
+          }
+        }
+        fullRow = {
+          ...raw,
+          subtotal: raw.subtotal !== undefined && raw.subtotal !== null ? parseFloat(raw.subtotal) : 0,
+          discountAmount: raw.discountAmount !== undefined && raw.discountAmount !== null ? parseFloat(raw.discountAmount) : 0,
+          gstAmount: raw.gstAmount !== undefined && raw.gstAmount !== null ? parseFloat(raw.gstAmount) : 0,
+          grandTotal: raw.grandTotal !== undefined && raw.grandTotal !== null ? parseFloat(raw.grandTotal) : 0,
+          paidAmount: raw.paidAmount !== undefined && raw.paidAmount !== null ? parseFloat(raw.paidAmount) : 0,
+          outstandingAmount: raw.outstandingAmount !== undefined && raw.outstandingAmount !== null ? parseFloat(raw.outstandingAmount) : 0,
+          paymentProofFiles: parsedProofFiles,
+        };
+      }
+    } catch {}
+
+    return NextResponse.json({ success: true, data: fullRow });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, message: error.message || 'Failed to update invoice' },

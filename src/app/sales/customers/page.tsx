@@ -930,7 +930,7 @@ export default function CustomersPage() {
                       </div>
                       <div>
                         <label className="block text-slate-700 text-[11px] mb-1 font-semibold">Customer Contact Name *</label>
-                        <input
+                      <input
                           type="text"
                           value={formName}
                           onChange={(e) => setFormName(e.target.value)}
